@@ -2,74 +2,38 @@
 (function () {
   'use strict';
 
-  var CFG = window.SOLBEUT_CONFIG || {};
-  var LS_API = 'solbeut.apiUrl';
-  var LS_SHEET = 'solbeut.sheetUrl';
-
-  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
-
-  function isValidApiUrl(u) {
-    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\/?$/.test(String(u || '').trim());
-  }
-
-  // 링크에 ?api=... 가 붙어 있으면 이 기기에 저장 (학생용 공유 링크)
-  (function readQuery() {
-    try {
-      var p = new URLSearchParams(location.search);
-      var api = p.get('api');
-      if (api && isValidApiUrl(api)) lsSet(LS_API, api.trim());
-    } catch (e) {}
-  })();
+  var BOOT = window.SOLBEUT_BOOT || {};
 
   var Solbeut = {
-    minLength: CFG.MIN_REVIEW_LENGTH || 20,
-    booths: Array.isArray(CFG.BOOTHS) ? CFG.BOOTHS.filter(Boolean) : [],
-    isValidApiUrl: isValidApiUrl,
-
-    /** 우선순위: 이 기기에 저장한 값 → config.js */
-    getApiUrl: function () { return (lsGet(LS_API) || CFG.APPS_SCRIPT_URL || '').trim(); },
-    getSheetUrl: function () { return (lsGet(LS_SHEET) || CFG.SPREADSHEET_URL || '').trim(); },
-    saveApiUrl: function (u) { lsSet(LS_API, (u || '').trim()); },
-    saveSheetUrl: function (u) { lsSet(LS_SHEET, (u || '').trim()); },
-    apiSource: function () { return lsGet(LS_API) ? 'browser' : (CFG.APPS_SCRIPT_URL ? 'config' : 'none'); },
+    minLength: BOOT.minLength || 20,
+    booths: Array.isArray(BOOT.booths) ? BOOT.booths.filter(Boolean) : [],
+    appUrl: BOOT.appUrl || '',
 
     /** 공백 포함 글자 수 (앞뒤 공백 제외, 이모지도 1자로) */
     countChars: function (s) { return Array.from(String(s || '').trim()).length; },
 
-    /** Apps Script 웹 앱 호출. 항상 {ok, ...} 형태로 돌려줌 */
+    /** 구글 Apps Script 서버 함수 호출. 항상 {ok, ...} 형태로 돌려줌 */
     call: function (payload, opts) {
-      var url = (opts && opts.url) || Solbeut.getApiUrl();
-      if (!url) return Promise.resolve({ ok: false, code: 'NO_URL', message: '연동 URL이 설정되지 않았어요. 선생님(관리자)께 알려 주세요.' });
       var timeoutMs = (opts && opts.timeout) || 30000;
-      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
-      // text/plain 으로 보내야 브라우저의 CORS 사전 요청 없이 Apps Script 로 전달됩니다.
-      return fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        redirect: 'follow',
-        signal: ctrl ? ctrl.signal : undefined
-      }).then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      }).then(function (text) {
-        var data;
-        try { data = JSON.parse(text); } catch (e) {
-          return { ok: false, code: 'BAD_RESPONSE', message: '서버 응답을 읽을 수 없어요. 웹 앱 배포 설정(액세스 권한: 모든 사용자)을 확인해 주세요.' };
+      return new Promise(function (resolve) {
+        var done = false;
+        var finish = function (v) { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+        var timer = setTimeout(function () {
+          finish({ ok: false, code: 'TIMEOUT', message: '서버 응답이 너무 늦어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
+        }, timeoutMs);
+        if (!(window.google && google.script && google.script.run)) {
+          finish({ ok: false, code: 'NO_SERVER', message: '구글 Apps Script 웹 앱 주소로 접속해야 제출할 수 있어요.' });
+          return;
         }
-        return data && typeof data === 'object' ? data : { ok: false, code: 'BAD_RESPONSE', message: '서버 응답이 올바르지 않아요.' };
-      }).catch(function (err) {
-        var aborted = err && err.name === 'AbortError';
-        return {
-          ok: false,
-          code: aborted ? 'TIMEOUT' : 'NETWORK',
-          message: aborted
-            ? '서버 응답이 너무 늦어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
-            : '서버에 연결하지 못했어요. 인터넷 연결 또는 연동 URL을 확인해 주세요.'
-        };
-      }).finally(function () { if (timer) clearTimeout(timer); });
+        google.script.run
+          .withSuccessHandler(function (res) {
+            finish(res && typeof res === 'object' ? res : { ok: false, code: 'BAD_RESPONSE', message: '서버 응답이 올바르지 않아요.' });
+          })
+          .withFailureHandler(function (err) {
+            finish({ ok: false, code: 'NETWORK', message: '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' + (err && err.message ? ' (' + err.message + ')' : '') });
+          })
+          .api(payload);
+      });
     },
 
     uuid: function () {

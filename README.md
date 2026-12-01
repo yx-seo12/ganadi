@@ -11,4 +11,4 @@
 
 # 🌸 솔벚 축제 부스 인증제
 
-학교 축제 부스 인증 + 감상문 제출 웹사이트 (구글 스프레드시트 연동). → [`solbeut-festival/`](solbeut-festival/) 폴더와 [설치 안내서](solbeut-festival/README.md)를 보세요.
+학교 축제 부스 인증 + 감상문 제출 웹사이트 (구글 스프레드시트 연동). `solbeut-festival/Code.gs` 하나를 구글 Apps Script에 붙여 넣고 배포하면 끝 → [5분 설치 안내](solbeut-festival/README.md)

@@ -2,7 +2,6 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffd3e2">
   <meta name="description" content="솔벚 축제 부스 인증제 — 체험한 부스를 인증하고 감상문을 남겨 주세요.">
   <title>솔벚 축제 부스 인증제</title>
@@ -41,11 +40,6 @@
         <svg class="blossom"><use href="#flower"/></svg>
       </div>
     </header>
-
-    <div id="configWarn" class="alert alert-warn" hidden>
-      <span>⚠️</span>
-      <div><b>아직 제출 서버가 연결되지 않았어요.</b>관리자(선생님)가 연동 URL을 설정하면 제출할 수 있어요.</div>
-    </div>
 
     <!-- 제출 폼 -->
     <section class="card" id="formCard">
@@ -108,11 +102,11 @@
     </section>
 
     <footer class="foot">
-      🌸 솔벚 축제 부스 인증제 · <a href="admin.html">관리자</a>
+      🌸 솔벚 축제 부스 인증제 · <a href="?page=admin" id="adminLink" target="_top">관리자</a>
     </footer>
   </main>
 
-  <script src="config.js"></script>
+  <script>/*__BOOT__*/</script>
   <script src="common.js"></script>
   <script src="app.js"></script>
 </body>

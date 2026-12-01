@@ -18,8 +18,8 @@
   var touched = {};
 
   S.initPetals();
+  if (S.appUrl) $('adminLink').href = S.appUrl + '?page=admin';
   Array.prototype.forEach.call(document.querySelectorAll('.min-len'), function (el) { el.textContent = MIN; });
-  if (!S.getApiUrl()) $('configWarn').hidden = false;
 
   /* ----- 부스 목록 ----- */
   if (S.booths.length) {
@@ -125,7 +125,6 @@
     showFieldErrors(e, true);
     update();
     if (Object.keys(e).length) { form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); return; }
-    if (!S.getApiUrl()) { showError('제출 서버가 연결되지 않았어요', '관리자(선생님)께 연동 URL 설정을 요청해 주세요.'); return; }
 
     errorBox.hidden = true;
     var payload = {

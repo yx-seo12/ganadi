@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <title>솔벚 인증제 관리자</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="topbar">
+      <div class="title">🌸 솔벚 축제 부스 인증제 <span style="font-size:16px;color:var(--ink-soft)">관리자</span></div>
+      <div class="actions">
+        <a class="btn btn-ghost btn-sm" id="studentLinkBtn" href="?" target="_top">← 학생 화면</a>
+        <button class="btn btn-ghost btn-sm hidden" id="logoutBtn" type="button">로그아웃</button>
+      </div>
+    </div>
+
+    <!-- 확인 중 -->
+    <section class="card login" id="checkingCard">
+      <p class="sub" style="margin:0;text-align:center"><span class="spinner" style="display:inline-block;vertical-align:middle;border-color:var(--pink-200);border-top-color:var(--pink-500)"></span> 불러오는 중…</p>
+    </section>
+
+    <!-- 처음 설정 -->
+    <section class="card login hidden" id="setupCard">
+      <h2>🌱 처음 오셨네요!</h2>
+      <p class="sub">관리자 비밀번호를 정해 주세요. 이 비밀번호로만 제출 내역을 볼 수 있어요.<br><b>설치 직후 바로 정해 두세요.</b></p>
+      <form id="setupForm" autocomplete="off">
+        <div class="field">
+          <label for="newPw">새 비밀번호 (4자 이상)</label>
+          <input class="input" type="password" id="newPw" required minlength="4" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="newPw2">비밀번호 확인</label>
+          <input class="input" type="password" id="newPw2" required minlength="4" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary" id="setupBtn" type="submit"><span id="setupLabel">비밀번호 정하고 시작하기</span></button>
+        <div class="alert alert-error" id="setupErr" role="alert" hidden><span>🥀</span><div id="setupErrMsg"></div></div>
+      </form>
+    </section>
+
+    <!-- 로그인 -->
+    <section class="card login hidden" id="loginCard">
+      <h2>🔐 관리자 로그인</h2>
+      <p class="sub">처음에 정한 관리자 비밀번호를 입력하세요.</p>
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="pw">비밀번호</label>
+          <input class="input" type="password" id="pw" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary" id="loginBtn" type="submit"><span id="loginLabel">로그인</span></button>
+        <div class="alert alert-error" id="loginErr" role="alert" hidden><span>🥀</span><div id="loginErrMsg"></div></div>
+      </form>
+    </section>
+
+    <!-- 대시보드 -->
+    <section id="dash" class="hidden">
+      <div class="card" style="margin-top:18px">
+        <h2>📣 학생들에게 나눠 줄 주소</h2>
+        <p class="sub" style="margin-bottom:10px">이 주소를 QR 코드로 만들어 부스에 붙이거나, 반 단톡방에 올려 주세요.</p>
+        <div class="code-box" id="studentUrl"></div>
+        <div class="settings-grid" style="margin-top:10px"><div class="btns">
+          <button class="btn btn-soft btn-sm" id="copyLinkBtn" type="button">📋 주소 복사</button>
+          <a class="btn btn-green btn-sm" id="qrBtn" target="_blank" rel="noopener">🔳 QR 코드 만들기</a>
+        </div></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="label">📮 총 제출 건수</div><div class="value"><span id="statTotal">0</span><span class="unit">건</span></div></div>
+        <div class="stat green"><div class="label">🙋 참여 학생 수</div><div class="value"><span id="statStudents">0</span><span class="unit">명</span></div></div>
+        <div class="stat"><div class="label">🎪 인증된 부스</div><div class="value"><span id="statBooths">0</span><span class="unit">곳</span></div></div>
+      </div>
+
+      <section class="card">
+        <h2>📊 부스별 제출 현황</h2>
+        <p class="sub" id="updatedAt">불러오는 중…</p>
+        <div class="booth-bars" id="boothBars"></div>
+      </section>
+
+      <section class="card">
+        <h2>📋 전체 제출 내역</h2>
+        <p class="sub">제목을 누르면 정렬돼요. 검색창으로 학번·이름·부스·감상문을 찾을 수 있어요.</p>
+        <div class="toolbar">
+          <input class="input" id="search" type="search" placeholder="🔍 검색 (학번, 이름, 부스, 감상문)">
+          <select class="select" id="boothFilter" aria-label="부스 필터"><option value="">전체 부스</option></select>
+          <button class="btn btn-soft btn-sm" id="refreshBtn" type="button">🔄 새로고침</button>
+          <button class="btn btn-green btn-sm" id="csvBtn" type="button">⬇️ CSV 저장</button>
+          <a class="btn btn-ghost btn-sm hidden" id="openSheetBtn" target="_blank" rel="noopener">📗 스프레드시트 열기</a>
+        </div>
+        <div id="shownCount" style="margin-bottom:8px;font-size:14px;color:var(--ink-soft)"></div>
+        <div class="table-wrap">
+          <table class="data" id="table">
+            <thead>
+              <tr>
+                <th data-key="no">번호 <span class="arrow"></span></th>
+                <th data-key="submittedAt">제출 시간 <span class="arrow"></span></th>
+                <th data-key="studentId">학번 <span class="arrow"></span></th>
+                <th data-key="name">이름 <span class="arrow"></span></th>
+                <th data-key="booth">부스 이름 <span class="arrow"></span></th>
+                <th data-key="review">감상문 <span class="arrow"></span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 설정 -->
+      <details class="card panel" id="settings">
+        <summary><h2>⚙️ 설정</h2></summary>
+        <div class="settings-grid">
+          <div class="field" style="margin:0">
+            <label for="boothList">🎪 부스 목록 <span class="req">(한 줄에 하나씩)</span></label>
+            <textarea class="textarea" id="boothList" style="min-height:140px" placeholder="1-1 벚꽃 포토존&#10;1-2 솔방울 공예&#10;2-1 봄꽃 방탈출"></textarea>
+            <div class="hint">목록을 넣으면 학생은 부스를 골라서 제출해요. 비워 두면 부스 이름을 직접 입력해요.</div>
+            <div class="btns" style="margin-top:8px"><button class="btn btn-green btn-sm" id="saveBoothsBtn" type="button">💾 부스 목록 저장</button></div>
+            <div class="alert" id="boothResult" hidden></div>
+          </div>
+
+          <div class="field" style="margin:0">
+            <label for="sheetUrl">📗 저장할 스프레드시트 (선택)</label>
+            <input class="input" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/XXXX/edit">
+            <div class="hint" id="sheetHint">기본으로는 이 코드를 붙여 넣은 스프레드시트에 저장돼요. 다른 시트에 저장하고 싶을 때만 바꾸세요. (비우고 저장하면 기본값)</div>
+            <div class="btns" style="margin-top:8px"><button class="btn btn-green btn-sm" id="saveSheetBtn" type="button">💾 저장 위치 변경</button></div>
+            <div class="alert" id="sheetResult" hidden></div>
+          </div>
+
+          <div class="field" style="margin:0">
+            <label for="changePw">🔐 관리자 비밀번호 바꾸기</label>
+            <input class="input" type="password" id="changePw" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password">
+            <div class="btns" style="margin-top:8px"><button class="btn btn-soft btn-sm" id="changePwBtn" type="button">비밀번호 변경</button></div>
+            <div class="alert" id="pwResult" hidden></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="foot">🌸 솔벚 축제 부스 인증제 · 관리자 페이지</footer>
+  </main>
+
+  <script>/*__BOOT__*/</script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
