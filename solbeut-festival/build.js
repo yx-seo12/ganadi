@@ -12,7 +12,7 @@ function inline(htmlFile) {
     });
 }
 
-const pages = { index: inline('index.html'), admin: inline('admin.html') };
+const pages = { index: inline('index.html') };
 let out = src('server.gs');
 out += '\n\n/* ======================================================================\n' +
        ' * 아래는 웹페이지(화면) 코드입니다. 수정하지 마세요.\n' +

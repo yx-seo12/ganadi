@@ -14,11 +14,9 @@
   var formCard = $('formCard'), successCard = $('successCard');
 
   var submitting = false;      // 중복 제출 방지 (요청 진행 중)
-  var submissionId = S.uuid(); // 같은 제출이 두 번 저장되지 않도록 서버에 함께 보냄
   var touched = {};
 
   S.initPetals();
-  if (S.appUrl) $('adminLink').href = S.appUrl + '?page=admin';
   Array.prototype.forEach.call(document.querySelectorAll('.min-len'), function (el) { el.textContent = MIN; });
 
   /* ----- 부스 목록 ----- */
@@ -93,10 +91,9 @@
     update();
   });
   [studentId, nameEl, boothInput, review].forEach(function (el) {
-    el.addEventListener('input', function () { submissionId = S.uuid(); update(); });
+    el.addEventListener('input', update);
     el.addEventListener('blur', function () { touched[el.id] = true; update(); });
   });
-  boothSelect.addEventListener('change', function () { submissionId = S.uuid(); });
   review.addEventListener('compositionend', update);
 
   /* ----- 제출 ----- */
@@ -129,7 +126,6 @@
     errorBox.hidden = true;
     var payload = {
       action: 'submit',
-      submissionId: submissionId,
       studentId: studentId.value.trim(),
       name: nameEl.value.trim(),
       booth: boothValue(),
@@ -171,7 +167,6 @@
     review.value = '';
     boothInput.value = '';
     if (S.booths.length) { boothSelect.value = ''; boothInput.classList.add('hidden'); }
-    submissionId = S.uuid();
     touched = {};
     successCard.hidden = true;
     formCard.hidden = false;
