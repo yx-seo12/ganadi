@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd3e2">
+  <meta name="robots" content="noindex, nofollow">
+  <title>솔벚 인증제 관리자</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌸%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap wide">
+    <div class="topbar">
+      <div class="title">🌸 솔벚 축제 부스 인증제 <span style="font-size:16px;color:var(--ink-soft)">관리자</span></div>
+      <div class="actions">
+        <a class="btn btn-ghost btn-sm" href="index.html">← 학생 화면</a>
+        <button class="btn btn-ghost btn-sm hidden" id="logoutBtn" type="button">로그아웃</button>
+      </div>
+    </div>
+
+    <!-- 로그인 -->
+    <section class="card login" id="loginCard">
+      <h2>🔐 관리자 로그인</h2>
+      <p class="sub">Apps Script(Code.gs)에 설정한 관리자 비밀번호를 입력하세요.</p>
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="pw">비밀번호</label>
+          <input class="input" type="password" id="pw" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary" id="loginBtn" type="submit"><span id="loginLabel">로그인</span></button>
+        <div class="alert alert-error" id="loginErr" role="alert" hidden><span>🥀</span><div id="loginErrMsg"></div></div>
+      </form>
+    </section>
+
+    <!-- 대시보드 -->
+    <section id="dash" class="hidden">
+      <div class="stats">
+        <div class="stat"><div class="label">📮 총 제출 건수</div><div class="value"><span id="statTotal">0</span><span class="unit">건</span></div></div>
+        <div class="stat green"><div class="label">🙋 참여 학생 수</div><div class="value"><span id="statStudents">0</span><span class="unit">명</span></div></div>
+        <div class="stat"><div class="label">🎪 인증된 부스</div><div class="value"><span id="statBooths">0</span><span class="unit">곳</span></div></div>
+      </div>
+
+      <section class="card">
+        <h2>📊 부스별 제출 현황</h2>
+        <p class="sub" id="updatedAt">불러오는 중…</p>
+        <div class="booth-bars" id="boothBars"></div>
+      </section>
+
+      <section class="card">
+        <h2>📋 전체 제출 내역</h2>
+        <p class="sub">제목을 누르면 정렬돼요. 검색창으로 학번·이름·부스·감상문을 찾을 수 있어요.</p>
+        <div class="toolbar">
+          <input class="input" id="search" type="search" placeholder="🔍 검색 (학번, 이름, 부스, 감상문)">
+          <select class="select" id="boothFilter" aria-label="부스 필터"><option value="">전체 부스</option></select>
+          <button class="btn btn-soft btn-sm" id="refreshBtn" type="button">🔄 새로고침</button>
+          <button class="btn btn-green btn-sm" id="csvBtn" type="button">⬇️ CSV 저장</button>
+          <a class="btn btn-ghost btn-sm hidden" id="openSheetBtn" target="_blank" rel="noopener">📗 스프레드시트 열기</a>
+        </div>
+        <div class="count-label" id="shownCount" style="margin-bottom:8px;font-size:14px;color:var(--ink-soft)"></div>
+        <div class="table-wrap">
+          <table class="data" id="table">
+            <thead>
+              <tr>
+                <th data-key="no">번호 <span class="arrow"></span></th>
+                <th data-key="submittedAt">제출 시간 <span class="arrow"></span></th>
+                <th data-key="studentId">학번 <span class="arrow"></span></th>
+                <th data-key="name">이름 <span class="arrow"></span></th>
+                <th data-key="booth">부스 이름 <span class="arrow"></span></th>
+                <th data-key="review">감상문 <span class="arrow"></span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- 연동 설정 -->
+    <details class="card panel" id="settings">
+      <summary><h2>⚙️ 연동 설정</h2></summary>
+      <div class="settings-grid">
+        <div class="field" style="margin:0">
+          <label for="apiUrl">① Apps Script 웹 앱 URL <span class="req">(…/exec 로 끝나는 주소)</span></label>
+          <input class="input" id="apiUrl" placeholder="https://script.google.com/macros/s/XXXX/exec">
+          <div class="hint" id="apiSource"></div>
+          <div class="btns" style="margin-top:8px">
+            <button class="btn btn-soft btn-sm" id="testBtn" type="button">🔌 연결 테스트</button>
+            <button class="btn btn-green btn-sm" id="saveApiBtn" type="button">💾 이 기기에 저장</button>
+            <button class="btn btn-ghost btn-sm" id="resetApiBtn" type="button">초기화</button>
+          </div>
+          <div class="alert" id="apiResult" hidden></div>
+        </div>
+
+        <div class="field" style="margin:0">
+          <label for="sheetUrl">② 구글 스프레드시트 주소</label>
+          <input class="input" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/XXXX/edit">
+          <div class="hint" id="sheetHint">로그인한 뒤 [서버에 저장]을 누르면, 학생 제출 내용이 이 스프레드시트에 저장됩니다. (비워 두고 저장하면 Code.gs 기본값으로 돌아가요)</div>
+          <div class="btns" style="margin-top:8px">
+            <button class="btn btn-green btn-sm" id="saveSheetBtn" type="button">📗 서버에 저장</button>
+          </div>
+          <div class="alert" id="sheetResult" hidden></div>
+        </div>
+
+        <div class="field" style="margin:0">
+          <label>③ 학생용 접속 링크</label>
+          <div class="hint" style="margin:0 0 6px">config.js 를 수정하지 않았다면, 아래 링크로 접속해야 학생 기기에 연동 URL이 적용돼요. (QR 코드로 만들어 부스에 붙이세요)</div>
+          <div class="code-box" id="shareLink">연동 URL을 먼저 저장해 주세요.</div>
+          <div class="btns" style="margin-top:8px"><button class="btn btn-soft btn-sm" id="copyLinkBtn" type="button">📋 링크 복사</button></div>
+        </div>
+      </div>
+    </details>
+
+    <footer class="foot">🌸 솔벚 축제 부스 인증제 · 관리자 페이지</footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd3e2">
+  <meta name="description" content="솔벚 축제 부스 인증제 — 체험한 부스를 인증하고 감상문을 남겨 주세요.">
+  <title>솔벚 축제 부스 인증제</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌸%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 벚꽃 아이콘 (재사용) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="flower" viewBox="0 0 100 100">
+        <g fill="#ffb3cb">
+          <path id="petal" d="M50 50 C30 30 32 8 44 6 L50 14 L56 6 C68 8 70 30 50 50Z"/>
+          <use href="#petal" transform="rotate(72 50 50)"/>
+          <use href="#petal" transform="rotate(144 50 50)"/>
+          <use href="#petal" transform="rotate(216 50 50)"/>
+          <use href="#petal" transform="rotate(288 50 50)"/>
+        </g>
+        <circle cx="50" cy="50" r="9" fill="#fff3b0"/>
+        <circle cx="50" cy="50" r="4" fill="#f78fb1"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="wrap">
+    <header class="hero">
+      <span class="badge">🌱 봄빛 가득 학교 축제</span>
+      <h1>솔벚 축제<br>부스 인증제 <span class="leaf">🌿</span></h1>
+      <p>체험한 부스를 인증하고, 느낀 점을 남겨 주세요!</p>
+      <div class="blossom-row" aria-hidden="true">
+        <svg class="blossom"><use href="#flower"/></svg>
+        <svg class="blossom"><use href="#flower"/></svg>
+        <svg class="blossom"><use href="#flower"/></svg>
+      </div>
+    </header>
+
+    <div id="configWarn" class="alert alert-warn" hidden>
+      <span>⚠️</span>
+      <div><b>아직 제출 서버가 연결되지 않았어요.</b>관리자(선생님)가 연동 URL을 설정하면 제출할 수 있어요.</div>
+    </div>
+
+    <!-- 제출 폼 -->
+    <section class="card" id="formCard">
+      <h2>🌸 부스 인증하기</h2>
+      <p class="sub">모든 칸을 채우고 감상문을 <b><span class="min-len">20</span>자 이상</b> 써야 제출할 수 있어요.</p>
+
+      <form id="form" novalidate autocomplete="off">
+        <div class="row2">
+          <div class="field">
+            <label for="studentId">학번 <span class="req">*</span></label>
+            <input class="input" id="studentId" name="studentId" inputmode="numeric" pattern="[0-9]*" maxlength="10" placeholder="예) 10203" required>
+            <div class="err-text" id="studentIdErr"></div>
+          </div>
+          <div class="field">
+            <label for="name">이름 <span class="req">*</span></label>
+            <input class="input" id="name" name="name" maxlength="20" placeholder="예) 김솔벚" required autocomplete="off">
+            <div class="err-text" id="nameErr"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="booth">체험한 부스 이름 <span class="req">*</span></label>
+          <select class="select hidden" id="boothSelect" aria-label="부스 선택"></select>
+          <input class="input" id="booth" name="booth" maxlength="50" placeholder="부스 이름을 입력해 주세요" required>
+          <div class="err-text" id="boothErr"></div>
+        </div>
+
+        <div class="field">
+          <label for="review">감상문 <span class="req">*</span></label>
+          <textarea class="textarea" id="review" name="review" maxlength="2000"
+            placeholder="부스에서 무엇을 체험했는지, 어떤 점이 좋았는지 자유롭게 써 주세요 🌷" required></textarea>
+          <div class="counter-wrap" id="counter" aria-live="polite">
+            <div class="counter-bar"><div class="counter-fill" id="counterFill"></div></div>
+            <div class="counter-line">
+              <span class="counter-msg" id="counterMsg">20자 이상 써 주세요</span>
+              <span><span class="counter-num" id="counterNum">0</span> / <span class="min-len">20</span>자</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+          <span id="submitLabel">감상문을 20자 이상 써 주세요</span>
+        </button>
+
+        <div id="errorBox" class="alert alert-error" role="alert" hidden>
+          <span>🥀</span>
+          <div><b id="errorTitle">제출하지 못했어요</b><span id="errorMsg"></span></div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 제출 완료 -->
+    <section class="card success" id="successCard" hidden aria-live="polite">
+      <svg class="big-flower" aria-hidden="true"><use href="#flower"/></svg>
+      <div class="stamp">인증 완료</div>
+      <h2>축하해요! 🎉</h2>
+      <p class="msg" id="successMsg">부스 인증이 완료되었어요.<br>봄꽃처럼 즐거운 축제 보내세요 🌸</p>
+      <div class="receipt" id="receipt"></div>
+      <button type="button" class="btn btn-green" id="againBtn">🌷 다른 부스 인증하기</button>
+    </section>
+
+    <footer class="foot">
+      🌸 솔벚 축제 부스 인증제 · <a href="admin.html">관리자</a>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -6,3 +6,9 @@
 - 플레이 시간: 약 20분 · 5장 구성 · 문제 16개 · 엔딩 4종 (TRUE / BAD / SECRET / OTHER)
 - 그래픽과 사운드는 모두 코드로 생성(Canvas, Web Audio)되어 외부 파일 로딩 실패가 없음
 - 조작: 마우스(손전등) 이동 · 클릭으로 조사 · Space/Enter 대사 넘기기 · Esc 일시정지
+
+---
+
+# 🌸 솔벚 축제 부스 인증제
+
+학교 축제 부스 인증 + 감상문 제출 웹사이트 (구글 스프레드시트 연동). → [`solbeut-festival/`](solbeut-festival/) 폴더와 [설치 안내서](solbeut-festival/README.md)를 보세요.
