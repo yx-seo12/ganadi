@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1012" />
+    <meta name="description" content="키즈 카페 (KIDS CAFE) — 폐쇄된 키즈카페에서 사라진 동생을 찾는 3D 생존 공포 게임" />
+    <title>키즈 카페 · KIDS CAFE</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+      <div id="ui-root"></div>
+      <div id="boot-screen">
+        <div class="boot-title">키즈 카페</div>
+        <div class="boot-sub">KIDS CAFE</div>
+        <div class="boot-bar"><div id="boot-progress"></div></div>
+        <div class="boot-msg" id="boot-msg">불러오는 중...</div>
+      </div>
+      <noscript>이 게임을 플레이하려면 JavaScript가 필요합니다.</noscript>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
