@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>생일 맞추기 케이크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* VOICE: 말랑하고 다정한, 친구가 장난스럽게 마술을 보여주는 말투
+   IDEA: 생일 케이크 위 마술 카드 — 대답할 때마다 초가 하나씩 켜진다
+   PICTURE: 화면 중앙의 2단 딸기 케이크, 9개의 초
+   COLOUR and TYPE: 파스텔 핑크 주조, 민트 보조, 흰 크림, 레몬 불꽃 포인트 / Jua + Gowun Dodum
+   LAYOUT: 제목 위, 케이크 중앙, 질문 카드 아래 한 열 */
+:root{color-scheme:light;--bg:#fff4f7;--pink:#ffc2d4;--pink2:#ff8fb1;--pinkd:#e0628a;--mint:#bdeedd;--mint2:#7fd8bd;--mintd:#3aa585;--white:#fff;--ink:#6b3a4c;--soft:#9b6f80;--lemon:#ffe58a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.55 'Gowun Dodum',system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(circle at 15% 10%,#ffe3ec 0 18%,transparent 19%),radial-gradient(circle at 88% 22%,#dff7ef 0 14%,transparent 15%),radial-gradient(circle at 80% 92%,#ffe3ec 0 16%,transparent 17%),radial-gradient(circle at 8% 85%,#dff7ef 0 12%,transparent 13%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(#ffd0de 1.6px,transparent 1.8px),radial-gradient(#c8f0e3 1.6px,transparent 1.8px);background-size:38px 38px;background-position:0 0,19px 19px}
+main{position:relative;max-width:560px;margin:0 auto;padding:clamp(18px,4vw,36px) 16px 40px;display:flex;flex-direction:column;align-items:center;text-align:center}
+h1{font:400 clamp(32px,7vw,46px)/1.05 'Jua',sans-serif;margin:6px 0 4px;color:var(--pinkd);text-wrap:balance;text-shadow:0 3px 0 #fff,0 5px 0 var(--pink)}
+.sub{margin:0;color:var(--soft)}
+.stage{position:relative;width:min(100%,380px);aspect-ratio:300/270;margin:10px 0 4px}
+.stage svg{width:100%;height:100%;overflow:visible}
+.cake{transform-origin:150px 250px;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px) scale(1.01,.99)}}
+.flame{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.2);transition:opacity .35s,transform .35s cubic-bezier(.3,1.8,.5,1)}
+.on .flame{opacity:1;transform:scale(1);animation:flick 1.1s ease-in-out infinite alternate}
+.glow{opacity:0;transition:opacity .4s}.on .glow{opacity:.55}
+@keyframes flick{to{transform:scale(.88,1.08) rotate(3deg)}}
+.card{width:100%;background:var(--white);border-radius:28px;padding:22px clamp(16px,4vw,26px) 24px;box-shadow:0 8px 0 var(--pink),0 18px 40px rgba(224,98,138,.18);border:3px solid #ffe0ea}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;background:#ffe6ee;border:2px solid var(--pink)}
+.dot.done{background:var(--mint2);border-color:var(--mint2)}.dot.now{background:var(--pink2);border-color:var(--pink2);transform:scale(1.2)}
+.tag{display:inline-block;font:400 15px 'Jua',sans-serif;padding:3px 14px;border-radius:99px;background:var(--mint);color:var(--mintd);margin-bottom:8px}
+.tag.p{background:#ffe0ea;color:var(--pinkd)}
+.q{font:400 clamp(21px,5vw,25px)/1.3 'Jua',sans-serif;margin:0 0 14px;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin:0 0 18px}
+.grid.m{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.chip{font:400 19px/1 'Jua',sans-serif;padding:12px 0;border-radius:16px;background:#fff6f9;border:2px dashed var(--pink);color:var(--pinkd);animation:pop .35s backwards}
+.grid.m .chip{background:#f1fcf8;border-color:var(--mint2);color:var(--mintd)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:400 19px 'Jua',sans-serif;min-height:52px;padding:0 24px;border-radius:99px;border:0;cursor:pointer;color:#fff;background:var(--pink2);box-shadow:0 5px 0 var(--pinkd);transition:transform .12s,box-shadow .12s;flex:1 1 140px;max-width:240px}
+button.mint{background:var(--mint2);box-shadow:0 5px 0 var(--mintd)}
+button.ghost{background:#fff;color:var(--soft);box-shadow:0 4px 0 #f3d5df;border:2px solid #f3d5df;font-size:16px;min-height:44px;flex:0 1 auto}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pinkd)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mintd);outline-offset:3px}
+.back{margin-top:14px}
+label{display:block;font:400 16px 'Jua',sans-serif;color:var(--soft);margin-bottom:6px}
+input{font:inherit;font-size:17px;width:min(100%,260px);padding:12px 16px;border-radius:99px;border:2px solid var(--pink);background:#fff9fb;color:var(--ink);text-align:center;margin-bottom:16px}
+.big{font:400 clamp(44px,12vw,64px)/1.05 'Jua',sans-serif;color:var(--pinkd);margin:4px 0 6px;text-shadow:0 4px 0 var(--mint)}
+.info{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px}
+.info span{background:#f1fcf8;color:var(--mintd);border-radius:99px;padding:6px 14px;font:400 16px 'Jua',sans-serif;white-space:nowrap}
+.info span:nth-child(2n){background:#fff0f5;color:var(--pinkd)}
+p.m{margin:0 0 16px;color:var(--soft)}
+.fade{animation:in .4s ease both}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.shake{animation:shk .45s}@keyframes shk{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.note{font-size:13px;color:var(--soft);margin-top:16px;opacity:.8}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>네 생일, 내가 맞춰볼게!</h1>
+  <p class="sub">질문 9개에 대답하면 케이크가 알려줘요</p>
+  <div class="stage" id="stage" aria-hidden="true"><svg viewBox="0 0 300 270" id="cake"></svg></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="note">카드 속 숫자는 마법이 아니라 이진수 비밀이 숨어 있어요</p>
+</main>
+<canvas id="fx"></canvas>
+<script>
+{
+const MONTH_BITS=[1,2,4,8], DAY_BITS=[1,2,4,8,16];
+const QS=[...MONTH_BITS.map(b=>({k:'m',b})),...DAY_BITS.map(b=>({k:'d',b}))];
+const N=QS.length;
+const svg=document.getElementById('cake'), card=document.getElementById('card');
+let step=0, answers=[], name='';
+try{name=localStorage.getItem('bdayName')||''}catch(e){}
+
+/* ---------- 케이크 그리기 ---------- */
+function drawCake(){
+  const candles=[], drips=[], dots=[], berries=[];
+  for(let i=0;i<N;i++){
+    const x=96+i*13.5, c=i%2?'#bdeedd':'#ffc2d4', s=i%2?'#7fd8bd':'#ff8fb1';
+    candles.push(`<g class="cd" id="c${i}">
+      <ellipse class="glow" cx="${x+3}" cy="58" rx="11" ry="13" fill="#fff3b0"/>
+      <rect x="${x}" y="70" width="6" height="26" rx="2" fill="${c}"/>
+      <path d="M${x} 76l6-4M${x} 84l6-4M${x} 92l6-4" stroke="${s}" stroke-width="2"/>
+      <line x1="${x+3}" y1="70" x2="${x+3}" y2="66" stroke="#8a6b6b" stroke-width="1.4"/>
+      <path class="flame" d="M${x+3} 54c4 5 5 8 4 10a4 4 0 0 1-8 0c-1-2 1-6 4-10z" fill="#ffd25e"/>
+    </g>`);
+  }
+  for(let i=0;i<7;i++){const x=92+i*19;drips.push(`<path d="M${x} 104v${8+(i%3)*5}a5.5 5.5 0 0 0 11 0v-${8+(i%3)*5}z" fill="#fff"/>`)}
+  for(let i=0;i<9;i++){const x=58+i*23;drips.push(`<path d="M${x} 168v${10+(i*7%3)*6}a6.5 6.5 0 0 0 13 0v-${10+(i*7%3)*6}z" fill="#fff"/>`)}
+  for(let i=0;i<10;i++)dots.push(`<circle cx="${62+i*20}" cy="${214+(i%2)*10}" r="3.2" fill="${i%2?'#fff':'#7fd8bd'}"/>`);
+  [[70,158],[110,154],[190,154],[230,158]].forEach(([x,y])=>berries.push(`<g><path d="M${x-8} ${y-4}q8 22 16 0q-8-6-16 0z" fill="#ff6f96"/><path d="M${x-5} ${y-5}l5-5 5 5" stroke="#7fd8bd" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${x-3}" cy="${y+1}" r="1" fill="#fff"/><circle cx="${x+2}" cy="${y+5}" r="1" fill="#fff"/></g>`));
+  svg.innerHTML=`
+  <ellipse cx="150" cy="252" rx="132" ry="16" fill="#ffd9e4"/>
+  <ellipse cx="150" cy="246" rx="128" ry="15" fill="#fff" stroke="#ffd0de" stroke-width="3"/>
+  <g class="cake">
+    <rect x="46" y="160" width="208" height="84" rx="18" fill="#ffc2d4"/>
+    <rect x="46" y="200" width="208" height="12" fill="#bdeedd"/>
+    <rect x="46" y="226" width="208" height="18" rx="9" fill="#ffadc5"/>
+    <rect x="46" y="160" width="208" height="14" rx="7" fill="#fff"/>
+    ${drips.slice(7).join('')}${dots.join('')}
+    <rect x="86" y="96" width="128" height="70" rx="14" fill="#bdeedd"/>
+    <rect x="86" y="136" width="128" height="9" fill="#ffc2d4"/>
+    <rect x="86" y="96" width="128" height="12" rx="6" fill="#fff"/>
+    ${drips.slice(0,7).join('')}
+    <rect x="98" y="114" width="6" height="40" rx="3" fill="#fff" opacity=".55"/>
+    <rect x="58" y="178" width="7" height="50" rx="3.5" fill="#fff" opacity=".5"/>
+    ${berries.join('')}
+    ${candles.join('')}
+  </g>`;
+}
+function light(n){for(let i=0;i<N;i++)document.getElementById('c'+i).classList.toggle('on',i<n)}
+
+/* ---------- 화면들 ---------- */
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const who=()=>name?esc(name)+'의':'네';
+function show(html){card.innerHTML=html;card.classList.remove('fade');void card.offsetWidth;card.classList.add('fade')}
+
+function intro(){
+  step=0;answers=[];light(0);
+  show(`<span class="tag p">생일 마술</span>
+    <p class="q">카드에 네 생일 숫자가 있는지만<br>알려주면 돼!</p>
+    <label for="nm">이름 (안 적어도 괜찮아요)</label>
+    <input id="nm" maxlength="12" placeholder="예: 다온" value="${esc(name)}" autocomplete="off">
+    <div class="row"><button id="go">시작하기</button></div>`);
+  const nm=document.getElementById('nm');
+  document.getElementById('go').onclick=()=>{name=nm.value.trim();try{localStorage.setItem('bdayName',name)}catch(e){}ask()};
+  nm.onkeydown=e=>{if(e.key==='Enter')document.getElementById('go').click()};
+}
+
+function ask(){
+  const {k,b}=QS[step], max=k==='m'?12:31, nums=[];
+  for(let n=1;n<=max;n++)if(n&b)nums.push(n);
+  const dots=QS.map((_,i)=>`<i class="dot ${i<step?'done':i===step?'now':''}"></i>`).join('');
+  show(`<div class="dots">${dots}</div>
+    <span class="tag ${k==='m'?'':'p'}">${k==='m'?'태어난 달':'태어난 날'} · ${step+1}/${N}</span>
+    <p class="q">${k==='m'?`${who()} 생일 <b>달</b>이 여기 있어?`:`${who()} 생일 <b>날짜</b>가 여기 있어?`}</p>
+    <div class="grid ${k==='m'?'m':''}">${nums.map((n,i)=>`<span class="chip" style="animation-delay:${i*18}ms">${n}${k==='m'?'월':''}</span>`).join('')}</div>
+    <div class="row"><button class="mint" id="yes">응, 있어!</button><button id="no">아니, 없어</button></div>
+    ${step?'<button class="ghost back" id="bk">이전 질문</button>':''}`);
+  document.getElementById('yes').onclick=()=>answer(true);
+  document.getElementById('no').onclick=()=>answer(false);
+  if(step)document.getElementById('bk').onclick=()=>{step--;answers.pop();light(step);ask()};
+}
+
+function answer(v){
+  answers.push(v);step++;light(step);
+  if(step<N)ask();else setTimeout(reveal,350);
+}
+
+function reveal(){
+  let m=0,d=0;
+  QS.forEach((q,i)=>{if(answers[i]){if(q.k==='m')m+=q.b;else d+=q.b}});
+  const dim=m>=1&&m<=12?new Date(2024,m,0).getDate():0;
+  if(!dim||d<1||d>dim){
+    show(`<span class="tag p">어라라?</span>
+      <p class="q">${m>=1&&m<=12?`${m}월 ${d}일`:`${m}월`}은 달력에 없는 날이야!</p>
+      <p class="m">대답 하나가 엇갈린 것 같아요. 천천히 다시 해볼까요?</p>
+      <div class="row"><button id="re">다시 하기</button></div>`);
+    card.classList.add('shake');
+    document.getElementById('re').onclick=intro;return;
+  }
+  show(`<span class="tag">두구두구…</span>
+    <p class="q">${who()} 생일은</p>
+    <div class="big">${m}월 ${d}일</div>
+    <p class="m">맞았지?</p>
+    <div class="row"><button class="mint" id="ok">맞아!</button><button id="ng">아닌데…</button></div>`);
+  burst(60);
+  document.getElementById('ok').onclick=()=>party(m,d);
+  document.getElementById('ng').onclick=()=>{
+    show(`<span class="tag p">히잉</span><p class="q">어디선가 대답이 꼬였나 봐!</p>
+      <p class="m">카드를 한 장씩 꼼꼼히 보고 다시 도전해줘요.</p>
+      <div class="row"><button id="re">다시 하기</button></div>`);
+    card.classList.add('shake');document.getElementById('re').onclick=intro;
+  };
+}
+
+const ZOD=[[1,20,'염소자리'],[2,19,'물병자리'],[3,21,'물고기자리'],[4,20,'양자리'],[5,21,'황소자리'],[6,22,'쌍둥이자리'],[7,23,'게자리'],[8,23,'사자자리'],[9,23,'처녀자리'],[10,23,'천칭자리'],[11,23,'전갈자리'],[12,22,'사수자리'],[12,32,'염소자리']];
+const STONE=['가넷','자수정','아쿠아마린','다이아몬드','에메랄드','진주','루비','페리도트','사파이어','오팔','토파즈','터키석'];
+function zodiac(m,d){for(const [zm,zd,n] of ZOD)if(m<zm||(m===zm&&d<zd))return n;return '염소자리'}
+
+function party(m,d){
+  const now=new Date(), t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let next=new Date(t.getFullYear(),m-1,d);
+  if(m===2&&d===29){for(let y=t.getFullYear();;y++){next=new Date(y,1,29);if(next.getMonth()===1&&next>=t)break}}
+  else if(next<t)next=new Date(t.getFullYear()+1,m-1,d);
+  const days=Math.round((next-t)/864e5);
+  const dd=days===0?'오늘이 생일이야!':`생일까지 D-${days}`;
+  show(`<span class="tag">${days===0?'생일 축하해!':'맞췄다!'}</span>
+    <div class="big">${m}월 ${d}일</div>
+    <p class="q">${days===0?`${name?esc(name)+', ':''}태어나줘서 고마워!`:`${name?esc(name)+", ":""}미리 생일 축하해요!`}</p>
+    <div class="info"><span>${dd}</span><span>${zodiac(m,d)}</span><span>탄생석 ${STONE[m-1]}</span></div>
+    <div class="row"><button class="mint" id="blow">촛불 끄기</button><button class="ghost" id="re">다른 사람도 해보기</button></div>`);
+  burst(160);
+  document.getElementById('blow').onclick=e=>{
+    light(0);burst(120);e.target.textContent='후~ 소원 빌었지?';e.target.disabled=true;
+    setTimeout(()=>light(N),2600);
+  };
+  document.getElementById('re').onclick=()=>{name='';try{localStorage.removeItem('bdayName')}catch(e){}intro()};
+}
+
+/* ---------- 색종이 ---------- */
+const fx=document.getElementById('fx'), ctx=fx.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let bits=[], running=false;
+function size(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+addEventListener('resize',size);size();
+function burst(n){
+  if(calm)return;
+  const r=document.getElementById('stage').getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height*.3;
+  const cols=['#ff8fb1','#ffc2d4','#7fd8bd','#bdeedd','#fff','#ffe58a'];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2, s=3+Math.random()*7;
+    bits.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-5,r:Math.random()*6,vr:(Math.random()-.5)*.3,w:5+Math.random()*6,h:3+Math.random()*5,c:cols[i%cols.length],round:Math.random()<.4,life:120+Math.random()*60})}
+  if(!running){running=true;requestAnimationFrame(tick)}
+}
+function tick(){
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  bits=bits.filter(p=>p.life-->0&&p.y<innerHeight+20);
+  for(const p of bits){p.vy+=.18;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.min(1,p.life/40);ctx.fillStyle=p.c;
+    ctx.strokeStyle='#ffd0de';ctx.lineWidth=1;
+    if(p.round){ctx.beginPath();ctx.arc(0,0,p.w/2,0,7);ctx.fill();ctx.stroke()}else{ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h)}
+    ctx.restore()}
+  if(bits.length)requestAnimationFrame(tick);else running=false;
+}
+
+drawCake();intro();
+}
+</script>
+</body>
+</html>
