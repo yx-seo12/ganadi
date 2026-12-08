@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>책 사진 퀴즈</title>
+<meta name="claude:search" content="책 페이지 사진을 올리면 그 내용으로 아주 어려운 5지선다 문제 100개를 만들고, 그중 20문제를 랜덤으로 내 주는 퀴즈 도구. 시험 답안지(OMR 카드) 모양으로, 틀린 문제는 왜 틀렸는지와 정답 풀이를 보여 주고 핵심 개념 설명을 보관함에 모아 복습할 수 있다. 문제집, 오답노트, 플래시카드 같은 학습 도구.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시험지처럼 차분하고 엄격하게, 채점은 선생님의 빨간 펜처럼 분명하게.
+   IDEA: 수능 OMR 답안지 — 문제은행 100문항이 마킹 칸으로 채워지고, 채점은 빨간 동그라미/빗금.
+   PICTURE: 100칸 OMR 카드(생성 진행·풀이 기록), 문제 화면의 마킹 버블.
+   COLOUR and TYPE: 종이 흰색, 먹색 잉크, OMR 분홍빛 붉은 선(#c8325a), 정답 초록 대신 채점 빨강/파랑. 나눔명조(문제) + IBM Plex Sans KR(UI).
+   LAYOUT: 상단 탭, 한 단 칼럼(최대 760px), 첫 화면은 사진 올리기 + OMR 카드. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfaf7,#16151a);--paper:light-dark(#ffffff,#1f1e24);--ink:light-dark(#18171c,#eeedf2);
+  --sub:light-dark(#66646e,#a6a4b0);--line:light-dark(#e7c9d2,#4a3540);--rule:light-dark(#ece9e4,#302e36);
+  --omr:light-dark(#c8325a,#ff7a9b);--omr-soft:light-dark(#fbe9ee,#3a2129);--blue:light-dark(#1f4fc4,#8eaaff);--blue-soft:light-dark(#e8eefc,#1f2945);
+  --mark:light-dark(#18171c,#eeedf2);--note:light-dark(#fff8e4,#2f2a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.serif{font-family:"Nanum Myeongjo",serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--omr);display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);flex-wrap:wrap}
+header h1{margin:0;font:800 20px/1.1 "Nanum Myeongjo",serif;flex:1;white-space:nowrap}
+nav{display:flex;gap:4px}
+nav button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer}
+nav button[aria-current=true]{background:var(--omr);border-color:var(--omr);color:#fff}
+main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 80px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,3vw,26px);margin-bottom:16px;box-shadow:0 1px 0 var(--line)}
+.sheet h2{margin:0 0 12px;font:700 20px/1.25 "Nanum Myeongjo",serif}
+.lab{font-size:13px;color:var(--sub)}
+.btn{font:600 16px/1 "IBM Plex Sans KR",system-ui,sans-serif;min-height:48px;padding:0 18px;border-radius:8px;border:none;background:var(--omr);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+input[type=text]{width:100%;font:16px "IBM Plex Sans KR",system-ui,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:26px 14px;text-align:center;cursor:pointer;background:var(--omr-soft)}
+.drop b{display:block;font:700 18px "Nanum Myeongjo",serif;color:var(--omr)}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.thumbs figure{margin:0;position:relative}
+.thumbs img{width:80px;height:106px;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:none;background:var(--ink);color:var(--paper);cursor:pointer}
+/* OMR 카드 */
+.omr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px 4px;border:2px solid var(--omr);border-radius:4px;padding:10px 8px;background:var(--paper)}
+.omr i{display:flex;flex-direction:column;align-items:center;font:500 10px/1 "IBM Plex Sans KR";color:var(--omr);font-style:normal}
+.omr i::after{content:"";width:min(22px,80%);aspect-ratio:1/1.5;margin-top:3px;border:1.5px solid var(--omr);border-radius:50%;transition:background .4s}
+.omr i.f::after{background:var(--mark);border-color:var(--mark)}
+.omr i.ok::after{background:var(--blue);border-color:var(--blue)}
+.omr i.no::after{background:var(--omr);border-color:var(--omr)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;background:var(--c)}
+.status{margin:12px 0 0;font-size:15px}
+.err{color:var(--omr);font-size:14px;white-space:pre-wrap}
+/* 문제 */
+.qhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:14px}
+.qhead b{font:800 26px/1 "Nanum Myeongjo",serif}
+.qhead span{font-size:14px;color:var(--sub)}
+.qtext{font:700 18px/1.7 "Nanum Myeongjo",serif;white-space:pre-wrap;margin:0 0 16px;text-wrap:pretty}
+.ch{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:16px/1.55 "Nanum Myeongjo",serif;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:8px;padding:11px 12px;margin-bottom:8px;cursor:pointer;min-height:48px;position:relative}
+.ch .b{flex:none;width:22px;height:30px;border:1.5px solid var(--omr);border-radius:50%;display:grid;place-items:center;font:600 12px "IBM Plex Sans KR";color:var(--omr)}
+.ch span:last-child{white-space:pre-wrap;padding-top:3px}
+.ch.sel{border-color:var(--ink)}.ch.sel .b{background:var(--mark);border-color:var(--mark);color:var(--paper)}
+.ch.right{border-color:var(--blue);background:var(--blue-soft)}.ch.right .b{background:var(--blue);border-color:var(--blue);color:#fff}
+.ch.wrong{border-color:var(--omr);background:var(--omr-soft)}.ch.wrong .b{background:var(--omr);border-color:var(--omr);color:#fff}
+.ch:disabled{cursor:default}
+.fb{border-left:4px solid var(--c,var(--rule));background:var(--bg);padding:12px 14px;margin-top:10px;white-space:pre-wrap;font-size:15px;border-radius:0 6px 6px 0}
+.fb>b{display:block;margin-bottom:4px;font-size:15px}
+.fb.no{--c:var(--omr)}.fb.ok{--c:var(--blue)}.fb.cc{--c:#d6a400;background:var(--note)}
+details.fb summary{cursor:pointer;font-weight:600;min-height:28px}
+.score{text-align:center;padding:6px 0 2px}
+.score b{display:block;font:800 clamp(48px,12vw,72px)/1 "Nanum Myeongjo",serif;color:var(--omr)}
+.grade{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:16px 0}
+.grade span{aspect-ratio:1;display:grid;place-items:center;font:700 13px "IBM Plex Sans KR";border-radius:50%;border:1.5px solid var(--rule)}
+.grade .o{border:2.5px solid var(--omr);color:var(--omr)}
+.grade .x{color:var(--sub);background:linear-gradient(135deg,transparent 46%,var(--omr) 47%,var(--omr) 53%,transparent 54%)}
+.vi{border-top:1px solid var(--rule);padding:14px 0}.vi:first-child{border-top:none}
+.vi h3{margin:0 0 4px;font:700 17px "Nanum Myeongjo",serif;display:flex;gap:8px;align-items:baseline}
+.vi h3 span{flex:1}
+.vi p{margin:0;white-space:pre-wrap;font-size:15px}
+.x{font:inherit;font-size:13px;background:none;border:1px solid var(--rule);color:var(--sub);border-radius:6px;min-height:32px;padding:0 10px;cursor:pointer}
+.x.sure{border-color:var(--omr);color:var(--omr)}
+.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--omr-soft);color:var(--omr)}
+.empty{color:var(--sub);text-align:center;padding:18px 0}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){.omr i::after{transition:none}}
+@media(max-width:600px){header h1{font-size:18px}.qtext{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>책 사진 퀴즈</h1>
+  <nav>
+    <button data-tab="make" aria-current="true">만들기</button>
+    <button data-tab="quiz">풀기</button>
+    <button data-tab="vault">보관함<span id="vc"></span></button>
+  </nav>
+</header>
+
+<main>
+<section id="t-make">
+  <div class="sheet">
+    <h2>책 페이지를 찍어 올리세요</h2>
+    <label class="drop" for="file"><b>사진 찍기 · 사진 선택</b><span class="lab">한 단원이 여러 쪽이면 최대 6장까지</span></label>
+    <input type="file" id="file" accept="image/*" capture="environment" multiple class="hide">
+    <div class="thumbs" id="thumbs"></div>
+    <p class="lab" style="margin:14px 0 4px">과목·범위 메모 (선택)</p>
+    <input type="text" id="hint" placeholder="예: 고2 화학 산화환원 / 한국사 조선 후기">
+    <button class="btn wide" id="gen" style="margin-top:14px">초고난도 문제 100개 만들기</button>
+    <p class="err" id="genErr"></p>
+  </div>
+
+  <div class="sheet">
+    <h2 id="bankTitle">문제은행</h2>
+    <div class="omr" id="omr"></div>
+    <div class="legend">
+      <span style="--c:var(--mark)">만든 문제</span><span style="--c:var(--blue)">맞힌 문제</span><span style="--c:var(--omr)">틀린 문제</span>
+    </div>
+    <p class="status" id="status">아직 문제가 없어요. 위에서 사진을 올리면 100칸이 채워집니다.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn hide" id="startBtn">랜덤 20문제 풀기</button>
+    </div>
+  </div>
+</section>
+
+<section id="t-quiz" class="hide">
+  <div class="sheet" id="noQuiz"><p class="empty">아직 푼 시험지가 없어요. <b>만들기</b>에서 문제를 만들어 주세요.</p></div>
+  <div class="sheet hide" id="qa">
+    <div class="qhead"><b id="qn"></b><span id="qs"></span></div>
+    <p class="qtext" id="qt"></p>
+    <div id="chs"></div>
+    <div id="fbx"></div>
+    <button class="btn wide" id="submit" style="margin-top:12px" disabled>제출</button>
+    <button class="btn wide hide" id="next" style="margin-top:12px">다음 문제</button>
+  </div>
+  <div id="res" class="hide">
+    <div class="sheet">
+      <div class="score"><span class="lab" id="rt"></span><b id="rs"></b></div>
+      <div class="grade" id="grade"></div>
+      <div class="row">
+        <button class="btn" id="again">새 랜덤 20문제</button>
+        <button class="btn alt" id="retry">틀린 문제만 다시</button>
+      </div>
+    </div>
+    <h2 class="serif" style="margin:22px 2px 10px" id="wh"></h2>
+    <div id="wl"></div>
+  </div>
+</section>
+
+<section id="t-vault" class="hide">
+  <div class="sheet">
+    <h2>개념 보관함</h2>
+    <input type="text" id="vs" placeholder="개념 검색">
+    <p class="lab" id="vnote" style="margin:8px 0 0"></p>
+    <div id="vl" style="margin-top:6px"></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const N = ["①","②","③","④","⑤"];
+const ls = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+/* ---------- 상태 ---------- */
+let images = [];                         // [{blob,url}]
+let bank = ls.get("bq_bank", null);      // {id,title,created,questions:[],seen:{qid:true|false}}
+let vault = ls.get("bq_vault", []);      // [{id,title,explanation,source,question,added}]
+let quiz = null, picked = null, generating = false;
+let sample = null, db = null, uid = null;
+
+/* ---------- 탭 ---------- */
+function tab(n) {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === n));
+  ["make","quiz","vault"].forEach((t) => $("t-" + t).classList.toggle("hide", t !== n));
+  if (n === "vault") renderVault();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => tab(b.dataset.tab));
+
+/* ---------- 사진 ---------- */
+$("file").onchange = async (e) => {
+  for (const f of [...e.target.files].slice(0, 6 - images.length)) {
+    try { images.push(await shrink(f)); } catch (err) { $("genErr").textContent = err.message; }
+  }
+  e.target.value = "";
+  renderThumbs();
+};
+function renderThumbs() {
+  $("thumbs").innerHTML = images.map((im, i) => `<figure><img src="${im.url}" alt="${i + 1}쪽"><button data-i="${i}" aria-label="삭제">×</button></figure>`).join("");
+  $("thumbs").querySelectorAll("button").forEach((b) => b.onclick = () => { images.splice(+b.dataset.i, 1); renderThumbs(); });
+}
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1568 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((blob) => blob ? ok({ blob, url: c.toDataURL("image/jpeg", 0.6) }) : bad(new Error("이미지 변환 실패")), "image/jpeg", 0.88);
+    };
+    img.onerror = () => bad(new Error("이 사진을 읽을 수 없어요 (JPG/PNG로 올려 주세요)."));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ---------- OMR 카드 ---------- */
+function renderOmr(made) {
+  const qs = bank?.questions || [];
+  const n = made ?? qs.length;
+  let h = "";
+  for (let i = 0; i < 100; i++) {
+    const q = qs[i], s = q && bank.seen[q.id];
+    const cls = q && s === true ? "ok" : q && s === false ? "no" : i < n ? "f" : "";
+    h += `<i class="${cls}">${i + 1}</i>`;
+  }
+  $("omr").innerHTML = h;
+  if (!generating) {
+    if (qs.length) {
+      const seen = Object.keys(bank.seen).length;
+      const right = Object.values(bank.seen).filter(Boolean).length;
+      $("bankTitle").textContent = bank.title || "문제은행";
+      $("status").textContent = `${qs.length}문제 · 푼 문제 ${seen}개 (맞힘 ${right}) · 안 푼 문제 ${qs.length - seen}개`;
+    }
+    $("startBtn").classList.toggle("hide", !qs.length);
+  }
+}
+
+/* ---------- 문제 생성 ---------- */
+const ANGLES = [
+  "핵심 개념의 정확한 정의·조건·예외를 깊이 묻고, 비슷한 개념의 미묘한 차이를 구별하게 하는 문제",
+  "개념을 처음 보는 상황에 적용하거나 여러 단계의 계산·추론을 거쳐야 하는 문제",
+  "학생들이 흔히 빠지는 오개념과 함정을 정확히 겨냥한 문제 (매우 그럴듯한 오답 선지 필수)",
+  "페이지 속 여러 개념을 연결·종합해야 풀리는 문제",
+  "자료·예시·문장을 해석해 결론을 이끌어내거나, '옳은 것만 고른 것'처럼 여러 진술을 동시에 판단하는 문제",
+];
+const PER = 20;
+function prompt(angle, hint) {
+  return `첨부한 사진은 책 페이지입니다. 이 페이지의 내용만 근거로 **아주 어려운** 5지선다 문제 ${PER}개를 한국어로 만드세요.
+${hint ? "과목·범위 메모: " + hint + "\n" : ""}이번 묶음의 출제 방향: ${angle}
+
+규칙
+- 난이도: 내용을 완벽히 이해한 상위 1%만 확실히 풀 수 있는 수준. 문장 그대로 베낀 단순 암기 문제 금지.
+- 선지 정확히 5개, 정답 정확히 1개. 정답 위치는 고르게 섞기.
+- choice_feedback: choices와 같은 순서로 5개. 오답 선지는 "왜 틀렸는지"와 그 선지를 고르게 만드는 착각을 구체적으로. 정답 선지는 "정답:"으로 시작.
+- explanation: 정답에 이르는 풀이를 단계별로.
+- concept_title / concept_explanation: 나중에 보관함에서 따로 읽어도 이해되도록 정의·핵심 원리·주의점·짧은 예시를 4~8문장으로.
+- 사진에서 잘 안 읽히는 부분은 지어내지 말고 확실히 읽히는 내용으로만 출제.
+
+출력: 아래 형식의 JSON 하나만. 코드블록·설명 문장 없이.
+{"book_title":"책/단원 제목 추정","questions":[{"question":"...","choices":["...","...","...","...","..."],"answer_index":0,"explanation":"...","choice_feedback":["...","...","...","...","..."],"concept_title":"...","concept_explanation":"..."}]}
+answer_index는 0부터 시작(0~4).`;
+}
+function parseLoose(text) {
+  let s = text.replace(/```(?:json)?/g, "");
+  const a = s.indexOf("{");
+  if (a < 0) throw new Error("응답에 JSON이 없어요");
+  s = s.slice(a);
+  try { return JSON.parse(s.slice(0, s.lastIndexOf("}") + 1)); } catch {}
+  // 잘린 응답: 마지막으로 완성된 문제까지만 살리기
+  let k = s.length;
+  for (let t = 0; t < 80; t++) {
+    k = s.lastIndexOf("}", k - 1);
+    if (k < 0) break;
+    try { return JSON.parse(s.slice(0, k + 1) + "]}"); } catch {}
+  }
+  throw new Error("응답을 해석하지 못했어요");
+}
+const valid = (q) => q && typeof q.question === "string" && Array.isArray(q.choices) && q.choices.length >= 2 &&
+  Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index < q.choices.length;
+
+async function runBatch(angle, hint, onCount, retried) {
+  try {
+    const r = await sample(prompt(angle, hint), {
+      images: images.map((i) => i.blob), modelTier: "complex",
+      onText: ({ text }) => onCount((text.match(/"question"\s*:/g) || []).length),
+    });
+    const d = parseLoose(r.text);
+    return { title: d.book_title, qs: (d.questions || []).filter(valid) };
+  } catch (e) {
+    if (e?.code === "rate_limited" && !retried) { await new Promise((r) => setTimeout(r, 20000)); return runBatch(angle, hint, onCount, true); }
+    throw e;
+  }
+}
+
+$("gen").onclick = async () => {
+  if (generating) return;
+  $("genErr").textContent = "";
+  if (!sample) { $("genErr").textContent = "이 화면에서는 Claude에게 문제를 요청할 수 없어요. claude.ai에서 이 페이지를 열어 주세요."; return; }
+  if (!images.length) { $("genErr").textContent = "책 페이지 사진을 먼저 올려 주세요."; return; }
+  if (images.length && !(await sample.limits().catch(() => ({}))).images) { $("genErr").textContent = "지금은 사진을 Claude에게 보낼 수 없어요."; return; }
+
+  generating = true; $("gen").disabled = true; $("startBtn").classList.add("hide");
+  const hint = $("hint").value.trim();
+  const id = "b" + Date.now().toString(36);
+  bank = { id, title: "", created: Date.now(), questions: [], seen: {} };
+  const live = ANGLES.map(() => 0);
+  const tick = () => {
+    const made = Math.min(100, bank.questions.length + live.reduce((a, b) => a + b, 0));
+    renderOmr(made);
+    $("status").textContent = `문제 만드는 중… ${made} / 100  (어려운 문제라 몇 분 걸려요)`;
+  };
+  tick();
+  const fails = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < ANGLES.length) {
+      const i = next++;
+      try {
+        const r = await runBatch(ANGLES[i], hint, (c) => { live[i] = c; tick(); });
+        live[i] = 0;
+        r.qs.forEach((q, j) => { q.id = `${id}-${i}-${j}`; bank.questions.push(q); });
+        if (!bank.title && r.title) bank.title = r.title;
+        tick();
+        if (bank.questions.length >= 20 && !quiz) { $("startBtn").classList.remove("hide"); $("startBtn").textContent = `지금까지 만든 ${bank.questions.length}문제에서 20문제 풀기`; }
+      } catch (e) {
+        live[i] = 0;
+        fails.push(e?.code === "not_granted" ? "Claude 사용 권한이 거절되었어요." : e?.code === "rate_limited" ? "요청이 많아 잠시 막혔어요. 조금 뒤 다시 시도해 주세요." : (e?.message || "알 수 없는 오류"));
+        if (e?.code === "not_granted") next = ANGLES.length;
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  generating = false; $("gen").disabled = false; $("startBtn").textContent = "랜덤 20문제 풀기";
+  if (!bank.questions.length) {
+    bank = ls.get("bq_bank", null);
+    $("genErr").textContent = [...new Set(fails)].join("\n") || "문제를 만들지 못했어요.";
+    renderOmr(); return;
+  }
+  if (fails.length) $("genErr").textContent = `일부 묶음 실패 (${bank.questions.length}문제 생성): ${[...new Set(fails)].join(" / ")}`;
+  await saveBank();
+  renderOmr();
+};
+
+/* ---------- 출제 ---------- */
+function pick(n) {
+  const sh = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fresh = sh(bank.questions.filter((q) => !(q.id in bank.seen)));
+  const wrong = sh(bank.questions.filter((q) => bank.seen[q.id] === false));
+  const right = sh(bank.questions.filter((q) => bank.seen[q.id] === true));
+  return [...fresh, ...wrong, ...right].slice(0, n);
+}
+$("startBtn").onclick = () => start(pick(20));
+$("again").onclick = () => start(pick(20));
+$("retry").onclick = () => { const ids = quiz.ans.filter((a) => !a.ok).map((a) => a.q.id); start(quiz.items.filter((q) => ids.includes(q.id))); };
+
+function start(items) {
+  quiz = { items, i: 0, ans: [] };
+  $("noQuiz").classList.add("hide"); $("res").classList.add("hide"); $("qa").classList.remove("hide");
+  tab("quiz"); renderQ();
+}
+function renderQ() {
+  const q = quiz.items[quiz.i]; picked = null;
+  $("qn").textContent = `${quiz.i + 1}번`;
+  $("qs").textContent = `${quiz.i + 1} / ${quiz.items.length} · 맞힘 ${quiz.ans.filter((a) => a.ok).length}`;
+  $("qt").textContent = q.question;
+  $("chs").innerHTML = q.choices.map((c, i) => `<button class="ch" data-i="${i}"><span class="b">${i + 1}</span><span>${esc(c)}</span></button>`).join("");
+  $("chs").querySelectorAll(".ch").forEach((b) => b.onclick = () => {
+    picked = +b.dataset.i;
+    $("chs").querySelectorAll(".ch").forEach((x) => x.classList.toggle("sel", x === b));
+    $("submit").disabled = false;
+  });
+  $("fbx").innerHTML = ""; $("submit").disabled = true;
+  $("submit").classList.remove("hide"); $("next").classList.add("hide");
+}
+$("submit").onclick = () => {
+  if (picked === null) return;
+  const q = quiz.items[quiz.i], ok = picked === q.answer_index;
+  quiz.ans.push({ q, p: picked, ok });
+  bank.seen[q.id] = ok; saveSeen();
+  $("chs").querySelectorAll(".ch").forEach((b) => {
+    const i = +b.dataset.i; b.disabled = true; b.classList.remove("sel");
+    if (i === q.answer_index) b.classList.add("right"); else if (i === picked) b.classList.add("wrong");
+  });
+  $("fbx").innerHTML = fbHtml(q, picked); bindSave($("fbx"));
+  $("submit").classList.add("hide"); $("next").classList.remove("hide");
+  $("next").textContent = quiz.i + 1 < quiz.items.length ? "다음 문제" : "채점 결과 보기";
+};
+$("next").onclick = () => { quiz.i++; quiz.i < quiz.items.length ? (renderQ(), window.scrollTo(0, 0)) : result(); };
+
+function fbHtml(q, p) {
+  const f = q.choice_feedback || [], ok = p === q.answer_index;
+  let h = ok ? `<div class="fb ok"><b>정답이에요</b>${esc(q.explanation)}</div>`
+    : `<div class="fb no"><b>내가 고른 ${N[p]}이(가) 틀린 이유</b>${esc(f[p] || "설명이 없어요.")}</div><div class="fb ok"><b>정답 ${N[q.answer_index]} 풀이</b>${esc(q.explanation)}</div>`;
+  const rest = q.choices.map((_, i) => i).filter((i) => i !== p && i !== q.answer_index);
+  if (f.length && rest.length) h += `<details class="fb"><summary>다른 선지는 왜 틀렸을까</summary>${rest.map((i) => `<p style="margin:8px 0 0"><b>${N[i]}</b> ${esc(f[i] || "")}</p>`).join("")}</details>`;
+  const has = vault.some((v) => v.id === cid(q));
+  return h + `<div class="fb cc"><b>개념 · ${esc(q.concept_title)}</b>${esc(q.concept_explanation)}<div style="margin-top:10px"><button class="btn ${has ? "alt" : ""}" data-save="${esc(q.id)}" ${has ? "disabled" : ""}>${has ? "보관함에 있음" : "＋ 보관함에 넣기"}</button></div></div>`;
+}
+function cid(q) { let h = 0; for (const ch of String(q.concept_title).trim()) h = (h * 31 + ch.charCodeAt(0)) | 0; return "c" + (h >>> 0).toString(36); }
+function bindSave(root) {
+  root.querySelectorAll("[data-save]").forEach((b) => b.onclick = () => {
+    const q = (quiz?.items || []).find((x) => x.id === b.dataset.save) || bank.questions.find((x) => x.id === b.dataset.save);
+    if (!q) return;
+    const item = { id: cid(q), title: q.concept_title, explanation: q.concept_explanation, source: bank.title || "책 퀴즈", question: q.question, added: Date.now() };
+    if (!vault.some((v) => v.id === item.id)) { vault.unshift(item); saveVaultItem(item); }
+    root.querySelectorAll(`[data-save]`).forEach((x) => { const qq = quiz.items.find((y) => y.id === x.dataset.save); if (qq && cid(qq) === item.id) { x.textContent = "보관함에 있음"; x.disabled = true; x.classList.add("alt"); } });
+    vcount();
+  });
+}
+function result() {
+  $("qa").classList.add("hide"); $("res").classList.remove("hide");
+  const right = quiz.ans.filter((a) => a.ok).length, wrong = quiz.ans.filter((a) => !a.ok);
+  $("rt").textContent = bank.title || "채점 결과";
+  $("rs").textContent = `${right} / ${quiz.items.length}`;
+  $("grade").innerHTML = quiz.ans.map((a, i) => `<span class="${a.ok ? "o" : "x"}">${i + 1}</span>`).join("");
+  $("wh").textContent = wrong.length ? `틀린 문제 다시 보기 (${wrong.length})` : "전부 맞혔어요";
+  $("retry").classList.toggle("hide", !wrong.length);
+  $("wl").innerHTML = wrong.map((a) => `<div class="sheet"><p class="qtext">${esc(a.q.question)}</p>
+    ${a.q.choices.map((c, i) => `<div class="ch ${i === a.q.answer_index ? "right" : i === a.p ? "wrong" : ""}" style="cursor:default"><span class="b">${i + 1}</span><span>${esc(c)}</span></div>`).join("")}
+    ${fbHtml(a.q, a.p)}</div>`).join("");
+  bindSave($("wl")); renderOmr(); window.scrollTo(0, 0);
+}
+
+/* ---------- 보관함 ---------- */
+function vcount() { $("vc").textContent = vault.length ? ` ${vault.length}` : ""; }
+function renderVault() {
+  const t = $("vs").value.trim().toLowerCase();
+  const list = vault.filter((v) => !t || (v.title + v.explanation + v.source).toLowerCase().includes(t));
+  $("vl").innerHTML = list.length ? list.map((v) => `<div class="vi">
+    <h3><span>${esc(v.title)}</span><button class="x" data-del="${esc(v.id)}">삭제</button></h3>
+    <div class="lab" style="margin-bottom:6px"><span class="tag">${esc(v.source)}</span> ${new Date(v.added).toLocaleDateString("ko-KR")}</div>
+    <p>${esc(v.explanation)}</p>
+    ${v.question ? `<details style="margin-top:6px"><summary class="lab">관련 문제 보기</summary><p class="serif" style="margin-top:4px">${esc(v.question)}</p></details>` : ""}
+  </div>`).join("") : `<p class="empty">${vault.length ? "검색 결과가 없어요." : "문제를 풀다가 ‘보관함에 넣기’를 누르면 개념이 여기에 모여요."}</p>`;
+  $("vl").querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
+    if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "정말 삭제"; return; }
+    vault = vault.filter((v) => v.id !== b.dataset.del); delVaultItem(b.dataset.del); vcount(); renderVault();
+  });
+}
+$("vs").oninput = renderVault;
+
+/* ---------- 저장 (db 우선, 브라우저 저장은 보조) ---------- */
+const col = (name) => db.collection(`data/users/${uid}/lists/${name}`);
+async function saveBank() {
+  ls.set("bq_bank", bank);
+  if (!db) return;
+  try {
+    const { questions, ...meta } = bank;
+    for (let i = 0; i < questions.length; i += 10)
+      await Promise.all(questions.slice(i, i + 10).map((q, j) => col("bank").doc("q" + (i + j)).set({ bank: bank.id, n: i + j, ...q })));
+    await db.collection(`data/users/${uid}`).doc("bank").set({ ...meta, count: questions.length });
+  } catch (e) { $("genErr").textContent = "온라인 저장에 실패했어요. 이 기기에는 저장되어 있어요."; }
+}
+let seenTimer = null;
+function saveSeen() {
+  ls.set("bq_bank", bank);
+  if (!db) return;
+  clearTimeout(seenTimer);
+  seenTimer = setTimeout(() => db.collection(`data/users/${uid}`).doc("bank").update({ seen: bank.seen }).catch(() => {}), 800);
+}
+function saveVaultItem(v) { ls.set("bq_vault", vault); if (db) col("vault").doc(v.id).set(v).catch(() => {}); }
+function delVaultItem(id) { ls.set("bq_vault", vault); if (db) col("vault").doc(id).delete().catch(() => {}); }
+
+async function loadDb() {
+  const timeout = new Promise((r) => setTimeout(() => r("t"), 10000));
+  const work = (async () => {
+    const vs = await col("vault").get();
+    if (!vs.metadata?.fromCache || vs.docs.length) {
+      const remote = vs.docs.map((d) => d.data());
+      const ids = new Set(remote.map((v) => v.id));
+      const localOnly = vault.filter((v) => !ids.has(v.id));
+      localOnly.forEach((v) => col("vault").doc(v.id).set(v).catch(() => {}));
+      vault = [...localOnly, ...remote].sort((a, b) => b.added - a.added);
+      ls.set("bq_vault", vault);
+    }
+    const ms = await db.collection(`data/users/${uid}`).doc("bank").get();
+    if (ms.exists) {
+      const meta = { ...ms.data() };
+      if (!bank || bank.id !== meta.id || (bank.created || 0) < meta.created) {
+        const qs = await col("bank").where("bank", "==", meta.id).get();
+        const questions = qs.docs.map((d) => ({ ...d.data() })).sort((a, b) => a.n - b.n);
+        if (questions.length) { delete meta.count; bank = { ...meta, seen: { ...(meta.seen || {}) }, questions }; ls.set("bq_bank", bank); }
+      } else if (meta.seen) bank.seen = { ...bank.seen, ...meta.seen };
+    } else if (bank?.questions?.length) await saveBank();
+  })();
+  if (await Promise.race([work, timeout]) === "t") $("vnote").textContent = "온라인 보관함을 불러오지 못했어요. 이 기기에 저장된 내용을 보여줘요.";
+}
+
+/* ---------- 시작 ---------- */
+renderOmr(); vcount();
+(async () => {
+  const use = window.claude?.use;
+  if (!use) { $("status").textContent += " (claude.ai에서 열어야 문제를 만들 수 있어요)"; return; }
+  use("sample").then((s) => { sample = s; if (!s) $("genErr").textContent = "이 화면에서는 Claude에게 문제를 요청할 수 없어요."; });
+  try {
+    const [d, u] = await Promise.all([use("db"), use("user")]);
+    if (d && u) {
+      uid = await u.id();
+      if (uid) { db = d; await loadDb(); renderOmr(); vcount(); if (!$("t-vault").classList.contains("hide")) renderVault(); }
+    }
+  } catch {}
+  $("vnote").textContent ||= db ? "보관함은 내 계정에 저장되어 다른 기기에서도 보여요. 나만 볼 수 있어요." : "보관함은 이 기기 브라우저에만 저장돼요.";
+})();
+}
+</script>
+</body>
+</html>
