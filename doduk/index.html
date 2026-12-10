@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도덕 형광펜 요약노트</title>
+<meta name="claude:search" content="중학교 도덕 교과서 '성의 도덕적 의미', '정의로운 사회', '국가와 시민의 관계' 단원을 형광펜 노트처럼 요약한 공부용 웹앱. 요약노트에서 형광펜 부분을 가리는 빈칸 모드, 뒤집는 핵심 용어 카드, 해설이 있는 객관식 퀴즈를 제공한다. 단권화 노트, 시험 대비 요약정리와 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+/* VOICE: 시험 전날 친구가 빌려준 깔끔한 단권화 노트, 다정하고 또렷하게
+   IDEA: 교과서 위에 형광펜을 긋듯 — 핵심어는 하늘색 형광펜, 빈칸 모드에선 가려진다
+   PICTURE: 단원별 개념 나무(교과서 옆 날개 박스)를 크게, 그 아래 노트 카드
+   COLOUR and TYPE: 종이 흰색 + 먹색, 하늘색 형광펜, 분홍 펜 강조, II단원 보라 / III단원 청록 탭. Noto Sans KR + 손글씨 Nanum Pen Script
+   LAYOUT: 상단 탭(노트·카드·퀴즈) → 단원 띠 → 절별 카드 한 열, 넓은 화면은 옆에 '자료' 날개 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#16171c);--paper:light-dark(#ffffff,#1f2027);--ink:light-dark(#1d1e24,#ecebe6);--dim:light-dark(#62636c,#a3a4ad);
+--line:light-dark(#e6e3da,#33343d);--hl:light-dark(#9eeef0,#1f7f86);--pk:light-dark(#ffc2d3,#8a3a55);--pen:light-dark(#d23a6a,#ff8fb0);
+--u2:#5b4bb7;--u3:#1f9a8f;--u2s:light-dark(#ece9fb,#2a2645);--u3s:light-dark(#dcf4f1,#1b3532)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'Noto Sans KR','Gowun Dodum',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+html{scroll-padding-top:120px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px max(4vw,14px)}
+h1{font-size:22px;margin:0;font-weight:900;letter-spacing:-.02em;flex:1 1 auto}
+h1 span{font:400 26px 'Nanum Pen Script',cursive;color:var(--pen);margin-left:6px}
+.tabs{display:flex;gap:6px}
+.tabs a{min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:22px;text-decoration:none;color:var(--ink);font-weight:700;border:1.5px solid var(--line);background:var(--paper)}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:1100px;margin:auto;padding:20px max(4vw,14px) 80px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:22px}
+.unit{border-radius:18px;padding:22px;color:#fff;position:relative;overflow:hidden}
+.unit.u2{background:var(--u2)}.unit.u3{background:var(--u3)}
+.unit small{font:400 24px 'Nanum Pen Script',cursive;opacity:.9}
+.unit h2{margin:0 0 12px;font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:900}
+.unit .num{position:absolute;right:14px;top:-10px;font:900 120px/1 'Noto Sans KR';opacity:.13}
+.tree{display:flex;flex-direction:column;gap:8px;position:relative}
+.tree a{display:block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 12px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.tree a:hover{background:rgba(255,255,255,.28)}
+.tree a i{font-style:normal;font-weight:400;opacity:.85;font-size:13.5px;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.tog{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700}
+.tog[aria-pressed=true]{background:var(--hl);border-color:var(--hl);color:light-dark(#0b3b3e,#fff)}
+.hint{color:var(--dim);font-size:14px}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px 22px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:16px}
+.sec h3{grid-column:1/-1;margin:0;font-size:21px;line-height:1.3;font-weight:900;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sec h3 .tag{font-size:13px;font-weight:700;color:#fff;border-radius:8px;padding:2px 9px}
+.u2 .tag{background:var(--u2)}.u3 .tag{background:var(--u3)}
+.sec h3 .pg{font:400 20px 'Nanum Pen Script';color:var(--dim)}
+.sec ul{margin:0;padding-left:1.1em}.sec li{margin:0 0 8px}
+.sec li::marker{color:var(--pen)}
+.sub{font-weight:900;margin:14px 0 6px;font-size:17px}.sub:first-child{margin-top:0}
+mark{background:linear-gradient(transparent 38%,var(--hl) 38%,var(--hl) 92%,transparent 92%);color:inherit;padding:0 2px;border-radius:2px;transition:color .2s}
+.pk{background:linear-gradient(transparent 55%,var(--pk) 55%);font-weight:700}
+body.blank mark{color:transparent;background:var(--hl);cursor:pointer;border-radius:4px}
+body.blank mark.open{color:inherit;background:linear-gradient(transparent 38%,var(--pk) 38%,var(--pk) 92%,transparent 92%)}
+aside{display:flex;flex-direction:column;gap:10px}
+.box{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.6}
+.box b{display:block;font:400 22px/1.2 'Nanum Pen Script',cursive;color:var(--pen);margin-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 4px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:light-dark(#f3f0e8,#272830);font-weight:700;white-space:nowrap}
+.memo{font:400 22px/1.3 'Nanum Pen Script',cursive;color:var(--pen);margin-top:6px}
+/* cards */
+.cardwrap{max-width:640px;margin:10px auto 0;text-align:center}
+.fc{width:100%;min-height:300px;border-radius:22px;border:1px solid var(--line);background:var(--paper);padding:28px;display:flex;flex-direction:column;justify-content:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.07)}
+.fc .k{font-size:clamp(26px,5vw,38px);font-weight:900;line-height:1.2}
+.fc .d{font-size:18px;line-height:1.65}
+.fc .s{font:400 24px 'Nanum Pen Script';color:var(--pen)}
+.fc.back{background:var(--u2s)}.fc.back.t3{background:var(--u3s)}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+/* quiz */
+.q{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:720px;margin:0 auto}
+.q .meta{display:flex;justify-content:space-between;color:var(--dim);font-size:14px;margin-bottom:6px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px}.prog i{display:block;height:100%;background:var(--pen);transition:width .3s}
+.q h4{font-size:19px;margin:0 0 14px;line-height:1.5}
+.opt{display:block;width:100%;text-align:left;min-height:48px;padding:10px 14px;margin-bottom:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);line-height:1.5}
+.opt.ok{border-color:#2f9e6a;background:light-dark(#e3f7ec,#173a2a)}
+.opt.no{border-color:var(--pen);background:light-dark(#fde6ee,#3d1c27)}
+.exp{border-left:4px solid var(--hl);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:0 10px 10px 0;font-size:15px}
+.score{font-size:clamp(48px,10vw,80px);font-weight:900;line-height:1;margin:10px 0}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.sec{grid-template-columns:minmax(0,1fr);padding:18px}}
+@media(max-width:600px){h1{font-size:19px}.tabs{width:100%}.tabs a{flex:1;justify-content:center;padding:0 8px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;font-weight:700;white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<h1>도덕 요약노트<span>시험 대비 ★</span></h1>
+<nav class="tabs" aria-label="보기">
+<a href="#notes" data-v="notes">요약노트</a><a href="#cards" data-v="cards">용어 카드</a><a href="#quiz" data-v="quiz">퀴즈</a>
+</nav></div></header>
+<main id="main"><p>불러오는 중…</p></main>
+<script>
+{
+const S=[
+{u:2,id:'s1',t:'성이 지니는 가치와 청소년기의 성 문제',p:'113~114쪽',
+body:`<p class="sub">청소년기의 특징</p><ul>
+<li>청소년기는 <mark>신체적·정신적</mark>으로 <mark>급격한 변화</mark>를 겪는 시기 → 남성·여성의 특징이 두드러지고, 성·이성에 대한 <mark>관심과 호기심</mark>이 증가</li>
+<li>이 변화는 성인이 되는 과정의 <mark>자연스러운 현상</mark></li>
+<li>이때 형성된 성 가치관과 태도는 이후 <mark>삶에 큰 영향</mark> → 성의 의미·가치를 <mark>올바르게 이해</mark>하고 <span class="pk">바람직한 성 윤리를 정립</span>해야 함</li></ul>
+<p class="sub">성의 세 가지 가치</p>
+<table class="stack"><thead><tr><th>가치</th><th>내용</th></tr></thead><tbody>
+<tr><td><mark>생물학적 가치</mark></td><td>자손을 낳아 <mark>종족을 보존</mark>하려는 본능과 관련</td></tr>
+<tr><td><mark>쾌락적 가치</mark></td><td><mark>성적 욕구의 충족</mark>을 통해 즐거움을 얻음</td></tr>
+<tr><td><mark>인격적 가치</mark></td><td><mark>사랑, 배려, 공감</mark>을 바탕으로 인격적 성숙을 이루며 <mark>인간다움</mark>을 실현</td></tr></tbody></table>
+<p class="sub">청소년기 성과 관련된 도덕 문제</p><ul>
+<li><b>① <mark>성폭력</mark> 문제</b> : <mark>상대방의 의사에 반해</mark> 이루어지는 성적 행위로, 타인에게 가하는 <mark>신체적·정신적 폭력</mark>
+<br>· 성추행, 성희롱뿐 아니라 <mark>음란성 메시지</mark> 보내기, <mark>몰래카메라</mark> 촬영도 포함
+<br>· 피해자의 <mark>인격을 훼손</mark>하고 성적 수치심, 씻을 수 없는 고통을 줌</li>
+<li><b>② <mark>음란물 중독</mark> 문제</b> : 음란물은 자극적이고 성적 수치심을 일으키는 내용 → <mark>왜곡된 내용</mark>으로 성에 대한 <mark>잘못된 지식과 가치관</mark>을 갖게 되고, 심하면 일상생활에 어려움</li>
+<li><b>③ <mark>임신과 출산</mark> 문제</b> : 임신·출산은 서로에 대한 <mark>존중과 책임감</mark>, 새 생명을 책임지려는 마음을 바탕으로 이루어져야 함 → 청소년은 <mark>사회적·경제적으로 독립</mark>하기 어려워 준비되지 않은 상황에서 책임을 다하기 어려움</li></ul>`,
+side:[['더 알아보기 · 성의 다양한 의미','<b style="display:none"></b><b>sex</b>생물학적 성: 신체 구조·기능으로 결정, 남녀를 구별하는 신체적·생리적 특징<br><b>gender</b>사회·문화적 성: 사회적으로 형성·학습된 행동, 태도, 사고로 구별되는 성<br><b>sexuality</b>성적인 것 전반: 성적 관심, 성적 활동 등 성적 욕망과 관련된 모든 것'],
+['클릭 · 해바라기 센터','성폭력·가정 폭력·성매매 피해자에게 365일 24시간 상담·의료·법률·수사·심리 치료를 통합 지원 (www.smsonestop.or.kr)'],
+['생각 키우기','외모 평가 발언, 남의 사진을 허락 없이 SNS에 올리기, 음란한 영상 이야기 등도 <u>성폭력</u>이 될 수 있다!']]},
+{u:2,id:'s2',t:'청소년기의 바람직한 성 윤리',p:'115쪽',
+body:`<p><mark>성 윤리</mark> = 성과 관련한 바람직한 윤리 기준</p><ul>
+<li><b>① <mark>상대방의 인격 존중</mark></b> : 성은 <mark>인격적 가치</mark>를 지니므로 돈이나 쾌락 등 다른 것을 얻기 위한 <mark>도구나 수단</mark>으로 여기면 안 됨 → 그러면 자신이나 타인을 수단으로 전락시키고 인격을 훼손</li>
+<li><b>② <mark>성의 자기 결정권 존중</mark></b> : 상대방이 <mark>원하지 않는</mark> 성적인 말·행동을 삼가고, 반대로 자신이 원하지 않는 요구나 행위에는 <mark>자기 의사를 명확하게</mark> 밝히고 거절하여 올바르게 대처</li>
+<li><b>③ <mark>자신의 행동에 대한 책임</mark></b> : 성과 관련된 행동에는 항상 책임이 따름 → 행위 전에 <mark>결과를 미리 예측</mark>하고, <mark>실제 발생한 행동</mark>에 대해서도 책임을 다해야 함</li></ul>
+<p class="memo">“성의 쾌락적 측면만 추구해선 안 돼” · “성 그 자체를 소중히, 타인을 인격적으로 존중” · “원하지 않는 요구는 단호히 거절!”</p>`,
+side:[['자료 · 성 상품화','성 자체를 상품처럼 사고팔거나 다른 상품을 얻기 위한 수단으로 이용하는 행위. 성을 돈이나 쾌락을 얻기 위한 수단·도구로 이용하는 것'],
+['자료 · 성의 자기 결정권','자신의 성적 행동을 <u>스스로 결정</u>할 수 있는 권리. 외부의 부당한 압력, 타인의 강요 없이 자신의 의지와 판단에 따라 결정']]},
+{u:2,id:'s3',t:'성에 대한 편견의 문제점',p:'119쪽',
+body:`<p>“여자는 이러해야 하고 남자는 이러해야 한다.” → 사회·문화적 성이라 불리는 ‘여성다움’, ‘남성다움’이 성에 대한 <mark>고정 관념</mark>을 남김</p><ul>
+<li><b>① <mark>인간 존엄성 실현 방해 및 인권 침해</mark></b> : 모든 인간은 그 자체로 존엄함. 그런데 <mark>성별</mark>을 이유로 차별·불평등하게 대우하는 것은 인간 존엄성 실현을 방해하고 인권을 침해</li>
+<li><b>② <mark>자아실현을 어렵게</mark> 함</b> : 성에 대한 편견은 <mark>개인의 능력 발휘</mark>를 방해 → 능력을 발휘할 기회가 제한되면 좌절을 겪고 자아실현이 어려움</li>
+<li><b>③ <mark>사회 통합 및 발전에 장애</mark></b> : 개인의 능력이 온전히 발휘되지 못하면 <mark>사회 갈등과 분열</mark>이 증가하고 <mark>국가 경쟁력</mark>에도 부정적 영향</li></ul>`,
+side:[['고정 관념','잘 변하지 아니하는, 행동을 주로 결정하는 확고한 의식이나 관념'],
+['생각 키우기 · 구인 광고','“남성 우대”, “여성 우대(용모 단정)”, 남녀 시급 차이, “키 180cm 이상” 등 → 성 편견이 반영된 광고']]},
+{u:2,id:'s4',t:'성에 대한 편견의 문제 해결 방안',p:'120~121쪽',
+body:`<ul>
+<li><b>① <mark>성 역할 고정 관념에서 벗어나기</mark></b> : 여성 선장, 남성 네일 아티스트처럼 성별 구분 없이 하고 싶은 일, 잘할 수 있는 일을 할 수 있어야 함</li>
+<li><b>② <mark>성차별적 문화 개선하기</mark></b> : <mark>대중 매체나 인터넷</mark>에 나타나는 성차별적 요소를 점검하고 바로잡는 노력, 사회 구성원 모두가 문제점을 인식</li>
+<li><b>③ <mark>법과 제도 마련하기</mark></b> : 예) 독일 — 남편의 육아 휴직, 14주 법정 출산 휴가, 산모 출산 후 8주 일 금지, 출산 급여로 월급 100%, 경력 단절 예방 법률, 2007년부터 연방 부모 수당 및 부모 휴직법 시행 → 육아는 <span class="pk">남녀가 함께</span>하는 것이 바람직하다는 의식에서 출발</li></ul>
+<p>남성 혹은 여성에 대한 편견을 극복하고 서로를 <mark>동등한 인격체</mark>로 존중 → 특히 <mark>성 인지 감수성</mark>을 바탕으로 일상 속 성차별적 요소를 민감하게 인식하고 <mark>성 평등 의식</mark>을 실천</p>
+<p class="sub">더 알아보기 · 미드의 뉴기니 세 부족</p>
+<table class="stack"><thead><tr><th>부족</th><th>특징</th></tr></thead><tbody>
+<tr><td>아라페시족</td><td>남녀 모두 온순하고 부드러우며 예민, 협동적</td></tr>
+<tr><td>먼더거머족</td><td>남녀 모두 격렬하고 경쟁적, 질투·복수·분쟁을 즐김</td></tr>
+<tr><td>챔블리족</td><td>남성은 예민·감정적, 여성은 생계 활동 담당·능률적·활달</td></tr></tbody></table>
+<p>→ 결론: ‘여성적/남성적’ 특성의 대부분은 본질적으로 성과 관련 없고, <mark>성 역할은 사회·문화적 배경</mark>에 따라 달라진다.</p>`,
+side:[['자료 · 양성평등 기본법','출산·육아 등 자녀 양육에 관해 모성뿐 아니라 <u>부성</u>의 권리도 보장, 남녀 모두의 일·가정 양립을 위한 여건을 마련'],
+['자료 · 성 인지 감수성','성별 간의 차이로 인한 일상생활 속 차별과 유불리함 또는 불균형을 인식하는 것. 넓게는 성 평등 의식 및 실천 의지까지 포함']]},
+{u:3,id:'s5',t:'정의의 의미',p:'131쪽',
+body:`<ul><li><mark>정의</mark> = <mark>개인 간의 올바른 도리</mark> 또는 <mark>사회를 구성하고 유지하는 공정한 도리</mark></li>
+<li>현대 사회에서 정의는 주로 <mark>공정성</mark>과 밀접하게 관련</li>
+<li>예) 청소년이라고 최저 임금보다 적게 받음, 장애인이라 점수가 높아도 채용되지 못함 → <mark>올바르고 공정한 기준</mark>에 의해 대우받지 못할 때 정의롭지 않다고 느낌</li>
+<li>모든 구성원이 <mark>차별 없이 공정하게 대우받는</mark> 정의로운 사회를 위해 노력해야 함</li></ul>`,
+side:[['정의의 여신상','저울 = 엄정한 정의의 기준<br>칼 = 법의 강제성<br>눈가리개 = 모두에게 공정함']]},
+{u:3,id:'s6',t:'정의로운 사회의 모습',p:'132~133쪽',
+body:`<ul>
+<li><b>① <mark>인간다운 삶이 보장되는 사회</mark></b> : 예) 1888년 런던 성냥 공장 소녀 노동자 파업 → 시민 연대, 1908년 백린 성냥 금지. 인간다운 삶을 위해 <mark>자유권, 평등권, 행복 추구권</mark> 같은 기본적 권리 보장. 국적, 인종, 성별, 나이, 학력, 외모, 장애 등을 이유로 기본적 권리를 침해받아선 안 됨</li>
+<li><b>② <mark>공정한 분배가 이루어지는 사회</mark></b> : 각자 <mark>마땅히 받아야 할 몫</mark>을 받아야 함 → 사회적 이익이나 부담을 공정하게 나눔</li>
+<li><b>③ <mark>공정한 처벌이 이루어지는 사회</mark></b> : 잘못에 대한 적절한 처벌이 이루어지지 않거나 <mark>합리적이지 않은 기준</mark>으로 처벌의 정도가 정해지면 정의롭지 않음 → 잘못한 만큼 공정한 처벌</li></ul>
+<p>→ 인간다운 삶 보장 + 공정한 분배와 처벌 = 서로 <mark>신뢰하고 협력</mark>하는 사회</p>`,
+side:[['자료 · 기본적 권리','<u>자유권</u>: 자유를 제한받거나 침해받지 않을 권리<br><u>평등권</u>: 부당하게 차별받지 않을 권리<br><u>행복 추구권</u>: 인간으로서의 행복을 추구할 권리'],
+['생각 키우기 · 넬슨 만델라','남아공 첫 흑인 대통령, 아파르트헤이트(흑백 차별) 반대. 모든 사람이 두려움 없이 인간의 존엄성을 보장받고 세계와 평화롭게 지내는 ‘무지개 나라’를 꿈꿈 → 협동과 화합']]},
+{u:3,id:'s7',t:'정의로운 사회를 만들기 위한 원칙',p:'137~138쪽',
+body:`<p class="sub">① 사회의 자원과 혜택을 <mark>공정하게 분배</mark>하기 위한 원칙</p>
+<table class="stack"><thead><tr><th>기준</th><th>뜻</th><th>예 (상품권 나누기)</th></tr></thead><tbody>
+<tr><td><mark>절대적 평등</mark></td><td>모든 사람에게 동일하게 분배</td><td>슬기 “모두 똑같이”</td></tr>
+<tr><td><mark>능력</mark></td><td>잠재력·재능 등 능력이 뛰어난 사람에게 더 많이</td><td>민호 “실력이 뛰어난 친구에게”</td></tr>
+<tr><td><mark>업적</mark></td><td>기여한 정도에 따라</td><td>호수 “골을 가장 많이 넣은 친구에게”</td></tr>
+<tr><td><mark>필요</mark></td><td>사람들의 필요에 따라</td><td>수아 “형편이 어려운 친구에게”</td></tr></tbody></table>
+<p>→ 각 기준은 <mark>장단점</mark>이 있어 한 가지만 정의롭다고 할 수 없음 → 구성원 간 <mark>합의</mark>로 가장 적합한 기준을 찾아야 함</p>
+<p class="sub">② 잘못을 <mark>공정하게 처벌</mark>하기 위한 원칙</p>
+<ul><li>예) 학교 폭력 가해자 설아가 징계 없이 해외로 떠남 → 학생들 분노. 처벌이 제대로 이루어지지 않으면 올바르지 않은 방법을 쓰는 사람이 늘어나 <mark>사회가 혼란</mark>스러워짐</li>
+<li>법에 따라 자신의 자유와 권리를 보호받고, 잘못된 행위는 <mark>법에 따라 공정하게 처벌</mark></li></ul>
+<p class="sub">더 알아보기 · 롤스의 정의의 원칙</p>
+<ul><li>누구에게도 유리하지 않은 <mark>평등하고 공정한 절차</mark>에 따라 원칙을 세워야 함</li>
+<li><b>첫째</b>: 모든 사람이 <mark>기본적인 자유를 평등하게</mark> 누려야 함 (언론, 종교의 자유 등)</li>
+<li><b>둘째</b>: 사회적·경제적 불평등이 있다면 이익이 <mark>가장 어려운 사람들</mark>에게 돌아가야 함 = <mark>차등의 원칙</mark></li></ul>`,
+side:[['자료 · 처벌을 정당화하는 두 관점','<u>응보주의</u>: 잘못에 대한 대가로 그에 맞는 처벌. 범죄자가 <u>스스로 잘못을 저질렀다는 사실</u>에 기초해 처벌이 정당화<br><br><u>공리주의</u>: <u>범죄 예방</u> 등의 효과를 생각해 처벌. <u>사회적 이익을 증진</u>한다는 점에서 정당화'],
+['생각 키우기 · 장학금 100만 원','A: 성적 뛰어남·부유 / B: 보통·보통 / C: 부족·어려움 → 업적? 필요? 평등? 나라면 어떻게?']]},
+{u:3,id:'s8',t:'정의로운 사회 실현을 위한 제도',p:'139쪽',
+body:`<p>원칙을 세울 뿐 아니라 구성원의 의견을 <mark>민주적으로 종합</mark>해 실질적인 제도를 마련·시행해야 함</p>
+<table class="stack"><thead><tr><th>제도</th><th>내용</th><th>사례</th></tr></thead><tbody>
+<tr><td><mark>경쟁 과정에서 실질적 기회 보장</mark></td><td>불리한 조건을 가진 사람도 경쟁에 참여할 수 있도록 적절한 혜택 제공</td><td><mark>지역 균형 선발 제도</mark>, <mark>장애인 의무 고용 제도</mark>, 청각 장애인 취업 박람회</td></tr>
+<tr><td><mark>최소한의 인간다운 삶 보장</mark></td><td>경쟁의 과정뿐 아니라 <u>결과</u>도 고려. 뒤처진 구성원에게도 최소한의 삶 보장</td><td><mark>국민 기초 생활 보장법</mark>, 의료 취약 지역 무료 진료</td></tr>
+<tr><td><mark>잘못된 행위 공정 처벌</mark></td><td>범죄에는 처벌, 그러나 부당하게 처벌받지 않고 기본 권리 보장</td><td><mark>삼심 제도</mark>, 법 개정</td></tr></tbody></table>`,
+side:[['지역 균형 선발 제도','대학 신입생 선발 시 지역 간 불균형을 바로잡기 위해 특정 지역에 혜택을 주는 제도'],
+['삼심 제도','한 사건에 대해 <u>세 번</u>의 심판을 받을 수 있는 제도. 법원 스스로 잘못된 판결을 바로잡고 신중한 재판, 억울한 사람에게 다시 재판받을 기회']]},
+{u:3,id:'s9',t:'국가와 시민의 삶',p:'144쪽',
+body:`<ul><li><mark>국가</mark> = 일정한 영토와 그곳에 사는 국민으로 구성된 <mark>주권</mark>을 가진 집단</li>
+<li><mark>시민</mark> = 국가의 구성원으로서 <mark>권리와 의무</mark>를 가진 사람</li>
+<li>국가는 삶의 터전, <mark>법과 제도를 만들어 시민의 기본적인 권리를 보장</mark></li>
+<li>시민은 소속감·자부심을 느끼며 <mark>의무를 다함으로써 국가 유지 및 발전에 이바지</mark></li>
+<li>예) 전쟁 → 시민의 기본적 안전 위협 / 1998 <mark>금 모으기 운동</mark> → 국가 부도 위기 극복</li>
+<li>국가와 시민은 <mark>상호 의존적 관계</mark>, 떼려야 뗄 수 없는 <mark>운명 공동체</mark></li></ul>`,
+side:[['생각 키우기 · 멋진 신세계','모든 시민이 태어날 때부터 다섯 계급으로 나뉘고 국가가 개인의 삶을 모두 정해 줌 → 이런 국가에서 나는 행복할까?']]},
+{u:3,id:'s10',t:'국가와 시민 사이의 윤리적 쟁점',p:'146~147쪽',
+body:`<table class="stack"><thead><tr><th>쟁점</th><th>국가 입장</th><th>시민 입장</th><th>대립하는 가치</th></tr></thead><tbody>
+<tr><td><mark>공공의 안전</mark></td><td>범죄 예방 위해 지능형 CCTV 설치</td><td>과도한 개인 정보 수집, 사생활 침해</td><td>공공의 안전 ↔ <mark>개인의 사생활 보호</mark></td></tr>
+<tr><td><mark>부의 분배</mark></td><td>빈부 격차 해소 위해 부유세 도입</td><td>세금 두 번 부과, 재산권 침해</td><td>불평등 해소 ↔ <mark>개인의 재산권 보호</mark></td></tr>
+<tr><td><mark>정의롭지 못한 법</mark></td><td>뉘른베르크법 준수 강요</td><td>기본권 침해하는 법은 따를 수 없음</td><td>법 준수 ↔ <mark>기본권·정의</mark></td></tr></tbody></table>
+<p>법은 사회적 약속이라 지켜야 하지만, <mark>시민의 기본적인 권리나 사회 전체의 이익</mark>을 심각하게 해치는 정의롭지 못한 법에는 <mark>불복종</mark>하는 것이 정당하다고 볼 수 있음</p>
+<p class="sub">더 알아보기 · <mark>시민 불복종</mark>의 정당화 조건</p>
+<p>시민 불복종 = 정의롭지 못한 법을 개정하거나 정부 정책을 변화시키기 위해 <mark>의도적으로 행하는 위법 행위</mark></p>
+<table class="stack"><thead><tr><th>조건</th><th>내용</th></tr></thead><tbody>
+<tr><td><mark>목적의 정당성</mark></td><td>특정 개인·집단이 아닌 <u>사회 전체</u>를 위한 것</td></tr>
+<tr><td><mark>비폭력성</mark></td><td>비폭력적이고 평화적인 방법</td></tr>
+<tr><td><mark>최후의 수단</mark></td><td>합법적 수단으로 해결되지 않을 때 최후로 선택</td></tr>
+<tr><td><mark>처벌의 감수</mark></td><td>위법 행위에 대한 법적 처벌을 받아들임</td></tr></tbody></table>`,
+side:[['자료 · 지능형 CCTV','종합적으로 상황을 판단해 능동적으로 반응. 위험 상황 시 관련 인물의 이동 경로를 자동 추적'],
+['부유세','일정액 이상 자산을 보유한 사람에게 비례적 또는 누진적으로 과세하는 세금'],
+['자료 · 뉘른베르크법','1935년 나치 독일이 제정. 유대인과 독일인의 결혼 금지 등 유대인에 대한 법적 차별'],
+['시험 포인트 ★','시민 불복종 4조건은 꼭 외우기! <u>목·비·최·처</u>']]},
+{u:3,id:'s11',t:'국가와 시민의 바람직한 관계',p:'150쪽',
+body:`<ul>
+<li><b>① <mark>소통과 협력의 관계</mark></b> : 국가는 시민의 의견을 <mark>경청</mark>하고, 시민은 공동체의 일에 <mark>적극적으로 참여</mark> → 사회 문제를 효과적으로 해결, 더 나은 미래 실현<br>예) 국민신문고에 제출한 ‘마을 변호사 제도 활성화’ 제안이 채택됨</li>
+<li><b>② <mark>상호 존중의 관계</mark></b> : 서로 존중하지 않으면 갈등·분열, 사회적 불안 증가. 국가는 시민의 <mark>다양한 의견과 관점</mark>을 존중, 시민은 국가의 <mark>법과 정책</mark>을 존중 → 정치 참여 증가, 효율적 국가 운영<br>예) 중학생들의 의견으로 주민 센터에 폐의약품 수거함 설치</li></ul>
+<p>→ 소통·협력 + 서로 존중 = <mark>조화로운 관계</mark> 속에 함께 발전</p>`,side:[]}
+];
+const C=[
+['생물학적 가치','자손을 낳아 종족을 보존하려는 본능과 관련된 성의 가치',2],
+['쾌락적 가치','성적 욕구의 충족을 통해 즐거움을 얻는 성의 가치',2],
+['인격적 가치','사랑·배려·공감을 바탕으로 인격적 성숙을 이루며 인간다움을 실현해 주는 성의 가치',2],
+['sex','생물학적 성 — 신체 구조와 기능으로 결정되는 성',2],
+['gender','사회·문화적 성 — 사회적으로 형성·학습된 행동, 태도, 사고로 구별되는 성',2],
+['sexuality','성적인 것 전반 — 성적 관심·활동 등 성적 욕망과 관련된 모든 것',2],
+['성폭력','상대방의 의사에 반해 이루어지는 성적 행위로, 타인에게 가하는 신체적·정신적 폭력',2],
+['성 윤리','성과 관련한 바람직한 윤리 기준',2],
+['성 상품화','성 자체를 상품처럼 사고팔거나 다른 상품을 얻기 위한 수단으로 이용하는 행위',2],
+['성의 자기 결정권','외부의 부당한 압력이나 타인의 강요 없이 자신의 성적 행동을 스스로 결정할 수 있는 권리',2],
+['고정 관념','잘 변하지 아니하는, 행동을 주로 결정하는 확고한 의식이나 관념',2],
+['성 인지 감수성','성별 간 차이로 인한 일상 속 차별과 유불리함·불균형을 인식하는 것 (넓게는 성 평등 의식·실천 의지까지)',2],
+['양성평등 기본법','모성뿐 아니라 부성의 권리도 보장하고 남녀의 일·가정 양립 여건을 마련하는 법',2],
+['미드의 결론','성 역할은 본질적인 것이 아니라 사회·문화적 배경에 따라 달라진다',2],
+['정의','개인 간의 올바른 도리 또는 사회를 구성하고 유지하는 공정한 도리',3],
+['자유권','자유를 제한받거나 침해받지 않을 권리',3],
+['평등권','부당하게 차별받지 않을 권리',3],
+['행복 추구권','인간으로서의 행복을 추구할 권리',3],
+['절대적 평등','모든 사람에게 동일하게 분배하는 것',3],
+['능력에 따른 분배','잠재력·재능 등 능력이 뛰어난 사람에게 더 많이 분배하는 것',3],
+['업적에 따른 분배','기여한 정도에 따라 분배하는 것',3],
+['필요에 따른 분배','사람들의 필요에 따라 분배하는 것',3],
+['응보주의','범죄자가 스스로 잘못을 저질렀다는 사실에 기초해 처벌이 정당화된다는 입장',3],
+['공리주의(처벌)','범죄 예방 등 사회적 이익을 증진한다는 점에서 처벌이 정당화된다는 입장',3],
+['차등의 원칙','사회적·경제적 불평등이 있다면 이익이 가장 어려운 사람들에게 돌아가야 한다는 롤스의 원칙',3],
+['지역 균형 선발 제도','지역 간 불균형을 바로잡기 위해 대입에서 특정 지역에 혜택을 주는 제도',3],
+['국민 기초 생활 보장법','생활이 어려운 사람에게 경제적 지원을 해 최소한의 기초 생활을 보장하는 법',3],
+['삼심 제도','한 사건에 대해 세 번의 심판을 받을 수 있는 제도',3],
+['국가','일정한 영토와 국민으로 구성된 주권을 가진 집단',3],
+['시민','국가의 구성원으로서 권리와 의무를 가진 사람',3],
+['부유세','일정액 이상 자산 보유자에게 비례적 또는 누진적으로 과세하는 세금',3],
+['시민 불복종','정의롭지 못한 법이나 정책을 바꾸기 위해 의도적으로 행하는 위법 행위',3],
+['시민 불복종 4조건','목적의 정당성 · 비폭력성 · 최후의 수단 · 처벌의 감수',3]
+];
+const Q=[
+['성이 지니는 가치 중 ‘자손을 낳아 종족을 보존하려는 본능’과 관련된 것은?',['쾌락적 가치','생물학적 가치','인격적 가치','사회적 가치'],1,'종족 보존 본능 = 생물학적 가치'],
+['사랑, 배려, 공감을 바탕으로 인간다움을 실현해 주는 성의 가치는?',['생물학적 가치','쾌락적 가치','인격적 가치','경제적 가치'],2,'인격적 성숙·인간다움 = 인격적 가치'],
+['사회적으로 형성되거나 학습된 행동·태도·사고에 따라 구별되는 성은?',['sex','gender','sexuality','biology'],1,'gender = 사회·문화적 성'],
+['성폭력에 해당하지 않는 것은?',['음란성 메시지 보내기','몰래카메라 촬영','성희롱','서로 동의한 상태에서 손을 잡는 것'],3,'성폭력은 상대방의 의사에 반해 이루어지는 성적 행위'],
+['청소년기 임신과 출산이 문제가 되는 이유로 가장 알맞은 것은?',['성적 호기심이 없어서','사회적·경제적으로 독립하기 어려워서','신체 변화가 없어서','법으로 금지되어서'],1,'준비되지 않은 상황에서 책임을 다하기 어려움'],
+['청소년기의 바람직한 성 윤리가 아닌 것은?',['상대방의 인격 존중','성의 자기 결정권 존중','자신의 행동에 대한 책임','성의 쾌락적 가치만 추구'],3,'성의 쾌락적 측면만 추구해서는 안 된다'],
+['성을 돈이나 쾌락을 얻기 위한 수단으로 이용하는 것은?',['성 인지 감수성','성 상품화','성 윤리','성 역할'],1,'성 상품화 → 상대방의 인격 존중에 어긋남'],
+['성에 대한 편견의 문제점으로 옳지 않은 것은?',['인간 존엄성 실현 방해','자아실현을 어렵게 함','사회 통합에 장애','국가 경쟁력 향상'],3,'편견은 국가 경쟁력에 부정적 영향을 준다'],
+['성별 간 차이로 인한 일상 속 차별과 불균형을 인식하는 것은?',['성 인지 감수성','고정 관념','성 상품화','차등의 원칙'],0,'성 인지 감수성 — 넓게는 성 평등 의식·실천 의지까지 포함'],
+['미드가 뉴기니 세 부족 연구로 내린 결론은?',['성 역할은 타고난다','성 역할은 사회·문화적 배경에 따라 달라진다','남성은 모두 경쟁적이다','여성은 모두 온순하다'],1,'아라페시·먼더거머·챔블리족 비교'],
+['정의의 여신상에서 ‘칼’이 뜻하는 것은?',['엄정한 정의의 기준','법의 강제성','모두에게 공정함','자유'],1,'저울=기준, 칼=강제성, 눈가리개=공정'],
+['“형편이 어려운 친구에게 주자”는 어떤 분배 기준인가?',['절대적 평등','능력','업적','필요'],3,'수아의 주장 = 필요에 따른 분배'],
+['“골을 가장 많이 넣은 친구에게 주자”는 어떤 분배 기준인가?',['절대적 평등','능력','업적','필요'],2,'기여한 정도 = 업적'],
+['범죄 예방 등 사회적 이익 증진을 근거로 처벌을 정당화하는 관점은?',['응보주의','공리주의','차등의 원칙','절대적 평등'],1,'응보주의는 “스스로 잘못했다는 사실”에 근거'],
+['롤스의 ‘차등의 원칙’ 내용은?',['모두 똑같이 나눈다','불평등이 있다면 가장 어려운 사람에게 이익이 돌아가야 한다','능력 있는 사람에게 더 준다','기본적 자유를 제한한다'],1,'둘째 원칙 = 차등의 원칙'],
+['경쟁 과정에서 실질적 기회를 보장하는 제도는?',['삼심 제도','국민 기초 생활 보장법','장애인 의무 고용 제도','부유세'],2,'지역 균형 선발 제도, 장애인 의무 고용 제도'],
+['한 사건에 세 번의 심판을 받을 수 있는 제도는 무엇을 위한 제도인가?',['실질적 기회 보장','최소한의 인간다운 삶 보장','잘못된 행위의 공정한 처벌','공정한 분배'],2,'삼심 제도 = 공정한 처벌 제도'],
+['국가와 시민의 관계로 알맞은 것은?',['일방적 관계','상호 의존적 관계','무관한 관계','적대적 관계'],1,'운명 공동체로서 상호 의존적 관계'],
+['지능형 CCTV 설치 논란에서 대립하는 가치는?',['공공의 안전 ↔ 개인의 사생활 보호','불평등 해소 ↔ 재산권','법 준수 ↔ 정의','자유 ↔ 평등'],0,'공공의 안전과 관련된 윤리적 쟁점'],
+['시민 불복종의 정당화 조건이 아닌 것은?',['목적의 정당성','비폭력성','최후의 수단','처벌의 회피'],3,'처벌을 피하는 것이 아니라 ‘감수’해야 한다'],
+['국가와 시민의 바람직한 관계 두 가지는?',['경쟁과 대립','소통과 협력, 상호 존중','명령과 복종','독립과 무관심'],1,'소통과 협력의 관계 + 상호 존중의 관계']
+];
+const st=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('dd_'+k));localStorage.setItem('dd_'+k,JSON.stringify(v))}catch(e){return null}};
+const M=document.getElementById('main');
+let blank=!!st('blank'),cf=0,ci=0,flip=false,deck=[],qs=[],qi=0,qok=0,qpick=null;
+const sec=s=>`<section class="sec u${s.u}" id="${s.id}"><h3><span class="tag">${s.u==2?'Ⅱ-3':(['s9','s10','s11'].includes(s.id)?'Ⅲ-2':'Ⅲ-1')}</span>${s.t}<span class="pg">${s.p}</span></h3><div>${s.body}</div>${s.side.length?`<aside>${s.side.map(b=>`<div class="box"><b>${b[0]}</b>${b[1].replace('<b style="display:none"></b>','')}</div>`).join('')}</aside>`:'<aside></aside>'}</section>`;
+const tree=(u,title,sub)=>`<div class="unit u${u}"><span class="num">${u==2?'Ⅱ':'Ⅲ'}</span><small>${sub}</small><h2>${title}</h2><div class="tree">${S.filter(s=>s.u==u).map(s=>`<a href="#notes" data-j="${s.id}">${s.t}<i>${s.p}</i></a>`).join('')}</div></div>`;
+function notes(){
+M.innerHTML=`<div class="hero">${tree(2,'성의 도덕적 의미','Ⅱ. 타인과의 관계 · 3단원')}${tree(3,'정의로운 사회와<br>국가·시민의 관계','Ⅲ. 사회·공동체와의 관계 · 1~2단원')}</div>
+<div class="bar"><button class="tog" id="bt" aria-pressed="${blank}">빈칸 모드 ${blank?'켜짐':'꺼짐'}</button><button class="tog" id="ro">빈칸 모두 열기</button><span class="hint">빈칸 모드: 형광펜 친 핵심어가 가려져요. 눌러서 하나씩 확인!</span></div>
+${S.map(sec).join('')}`;
+document.body.classList.toggle('blank',blank);
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function cards(){
+if(!deck.length)deck=C.filter(c=>!cf||c[2]==cf);
+const c=deck[ci%deck.length];
+M.innerHTML=`<div class="cardwrap"><div class="filt">${[[0,'전체'],[2,'Ⅱ 성의 도덕적 의미'],[3,'Ⅲ 정의·국가와 시민']].map(f=>`<button class="tog" data-f="${f[0]}" aria-pressed="${cf==f[0]}">${f[1]}</button>`).join('')}</div>
+<button class="fc ${flip?'back':''} ${c[2]==3?'t3':''}" id="fc" aria-label="카드 뒤집기">${flip?`<span class="s">뜻</span><span class="d"></span>`:`<span class="s">${c[2]==2?'Ⅱ단원':'Ⅲ단원'} · 무슨 뜻일까?</span><span class="k"></span>`}</button>
+<p class="hint">${ci%deck.length+1} / ${deck.length} · 카드를 누르거나 Space로 뒤집기, ←→로 이동</p>
+<div class="ctrl"><button class="btn" id="pv">← 이전</button><button class="btn main" id="fl">뒤집기</button><button class="btn" id="nx">다음 →</button><button class="btn" id="sh">섞기</button></div></div>`;
+const fc=document.getElementById('fc');(fc.querySelector('.d')||fc.querySelector('.k')).textContent=flip?c[1]:c[0];
+}
+function quiz(){
+if(!qs.length){qs=shuffle(Q);qi=0;qok=0;qpick=null}
+if(qi>=qs.length){const best=Math.max(st('best')||0,qok);st('best',best);
+M.innerHTML=`<div class="q" style="text-align:center"><p class="hint">퀴즈 끝!</p><div class="score">${qok} / ${qs.length}</div><p>${qok==qs.length?'완벽해요! 시험 준비 끝 ★':qok>=qs.length*.7?'잘했어요! 틀린 부분만 노트에서 다시 확인해요.':'요약노트를 빈칸 모드로 한 번 더 복습해 봐요.'}</p><p class="hint">최고 기록 ${best}점</p><div class="ctrl"><button class="btn main" id="re">다시 풀기</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#notes">노트 보기</a></div></div>`;return}
+const q=qs[qi];
+M.innerHTML=`<div class="q"><div class="meta"><span>문제 ${qi+1} / ${qs.length}</span><span>맞힌 개수 ${qok}</span></div><div class="prog"><i style="width:${qi/qs.length*100}%"></i></div><h4>${q[0]}</h4>
+${q[1].map((o,i)=>`<button class="opt ${qpick===null?'':i==q[2]?'ok':i==qpick?'no':''}" data-o="${i}" ${qpick===null?'':'disabled'}>${'①②③④'[i]} ${o}</button>`).join('')}
+${qpick===null?'':`<div class="exp"><b>${qpick==q[2]?'정답!':'아쉬워요. 정답은 '+'①②③④'[q[2]]}</b> — ${q[3]}</div><div class="ctrl"><button class="btn main" id="qn">${qi+1<qs.length?'다음 문제 →':'결과 보기'}</button></div>`}</div>`;
+}
+const V={notes,cards,quiz};
+function route(){const v=V[location.hash.slice(1)]?location.hash.slice(1):'notes';document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v==v));if(v!='notes')document.body.classList.remove('blank');V[v]();for(const c of M.querySelectorAll('.stack td')){let i=0,q=c;while(q=q.previousElementSibling)i++;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+M.addEventListener('click',e=>{const t=e.target.closest('button,a,mark');if(!t)return;
+if(t.dataset.j){e.preventDefault();document.getElementById(t.dataset.j).scrollIntoView({behavior:'smooth'});return}
+if(t.tagName=='MARK'){if(blank)t.classList.toggle('open');return}
+if(t.id=='bt'){blank=!blank;st('blank',blank);t.setAttribute('aria-pressed',blank);t.textContent='빈칸 모드 '+(blank?'켜짐':'꺼짐');document.body.classList.toggle('blank',blank);document.querySelectorAll('mark.open').forEach(m=>m.classList.remove('open'))}
+if(t.id=='ro')document.querySelectorAll('mark').forEach(m=>m.classList.add('open'));
+if(t.dataset.f!==undefined){cf=+t.dataset.f;deck=[];ci=0;flip=false;cards()}
+if(t.id=='fc'||t.id=='fl'){flip=!flip;cards()}
+if(t.id=='nx'){ci=(ci+1)%deck.length;flip=false;cards()}
+if(t.id=='pv'){ci=(ci-1+deck.length)%deck.length;flip=false;cards()}
+if(t.id=='sh'){deck=shuffle(deck);ci=0;flip=false;cards()}
+if(t.dataset.o!==undefined&&qpick===null){qpick=+t.dataset.o;if(qpick==qs[qi][2])qok++;quiz()}
+if(t.id=='qn'){qi++;qpick=null;quiz();scrollTo(0,0)}
+if(t.id=='re'){qs=[];quiz()}});
+addEventListener('keydown',e=>{if(location.hash!='#cards'||e.target.closest('input'))return;
+if(e.key=='ArrowRight'){ci=(ci+1)%deck.length;flip=false;cards()}else if(e.key=='ArrowLeft'){ci=(ci-1+deck.length)%deck.length;flip=false;cards()}else if(e.key==' '&&e.target.id!='fc'){e.preventDefault();flip=!flip;cards()}});
+route();
+}
+</script>
+</body>
+</html>
