@@ -91,6 +91,9 @@ ol.rt{list-style:none;margin:0;padding:0}
 .rt p{margin:0;font-size:14px;color:var(--mute)}
 .meal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .meal h3{margin:0;font-size:18px}.meal b{font-family:var(--fh);font-weight:400;white-space:nowrap}.meal p{grid-column:1/-1;margin:0;font-size:15px}
+.ov{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:16px;background:color-mix(in oklch,var(--bg) 70%,transparent);backdrop-filter:blur(6px);overflow-y:auto}
+.ov[hidden]{display:none}.obx{width:min(460px,100%);box-shadow:0 20px 60px oklch(.3 .05 var(--h)/.18)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 footer{font-size:13px;color:var(--mute);text-align:center;padding-bottom:30px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.wk,.days{gap:3px}.dw{font-size:12px}.dd{display:none}.calhd .big{font-size:28px}.day{padding:4px 2px}}
@@ -110,7 +113,6 @@ footer{font-size:13px;color:var(--mute);text-align:center;padding-bottom:30px}
 <main>
 <section class="band"><div class="wrap grid">
  <div class="card">
-  <div id="sbox"></div>
   <div class="calhd"><div class="big" id="mt"></div>
    <div class="nav"><button class="tx" id="tod">오늘</button><button class="ib" id="prv" aria-label="이전 달">‹</button><button class="ib" id="nxt" aria-label="다음 달">›</button></div></div>
   <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
@@ -149,6 +151,17 @@ footer{font-size:13px;color:var(--mute);text-align:center;padding-bottom:30px}
  </div>
 </div></section>
 </main>
+<div class="ov" id="obw" hidden><form class="card obx" id="ob" novalidate>
+ <h2>반가워요!</h2><p class="sub" style="margin:-6px 0 16px">먼저 키랑 지금 몸무게를 알려 주세요. 이걸로 분석하고 추천해 드려요.</p>
+ <div class="two"><div><label for="oh">키 (cm)</label><input class="fld" id="oh" type="number" inputmode="decimal" step="0.1" placeholder="예: 163" required></div>
+ <div><label for="ow">지금 몸무게 (kg)</label><input class="fld" id="ow" type="number" inputmode="decimal" step="0.1" placeholder="예: 58.5" required></div></div>
+ <p class="note" style="margin:14px 0 8px">아래는 선택이에요. 나중에 바꿀 수 있어요.</p>
+ <div class="two"><div><label for="oa">나이</label><input class="fld" id="oa" type="number" inputmode="numeric" placeholder="25"></div>
+ <div><label for="os">성별</label><select class="fld" id="os"><option value="f">여성</option><option value="m">남성</option></select></div>
+ <div style="grid-column:1/-1"><label for="og">목표 몸무게 (kg)</label><input class="fld" id="og" type="number" inputmode="decimal" step="0.1" placeholder="비워 두면 지금 몸무게 유지"></div></div>
+ <div class="msg" id="om" role="alert" style="color:var(--up)"></div>
+ <button class="pri" style="width:100%;margin-top:6px">시작하기</button>
+</form></div>
 <footer class="band">키·몸무게로 계산한 일반적인 참고용 추천이에요. 질환이 있거나 임신 중이라면 전문가와 먼저 상담해 주세요. 기록은 이 브라우저에만 저장돼요.</footer>
 
 <script>
@@ -160,9 +173,10 @@ const SEA={spring:{n:'봄',h:350,s:'벚꽃 핀 봄'},summer:{n:'여름',h:195,s:
 const seasonOf=m=>m>=2&&m<=4?'spring':m>=5&&m<=7?'summer':m>=8&&m<=10?'autumn':'winter';
 let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!S.recs){S={recs:{},prof:{h:163,age:28,sex:'f',act:1.375,goal:55},font:'round',season:'auto',sample:true};
- for(let i=24;i>=0;i--){if(i%4===2)continue;const d=new Date(now);d.setDate(d.getDate()-i);
-  S.recs[key(d.getFullYear(),d.getMonth(),d.getDate())]={w:Math.round((61.2+i*.07+Math.sin(i*1.7)*.35)*10)/10,m:''}}}
+if(!S||!S.recs)S={recs:{},prof:{h:0,age:25,sex:'f',act:1.375,goal:0},font:'round',season:'auto'};
+// 예전 버전의 예시 기록은 지우고 처음부터 시작
+if(S.sample){S.recs={};S.sample=false;S.prof.h=0;S.prof.goal=0;S.ok=false}
+if(S.ok===undefined)S.ok=Object.keys(S.recs).length>0&&S.prof.h>0;
 const store=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 let vy=now.getFullYear(),vm=now.getMonth(),sel=TK;
 
@@ -193,7 +207,6 @@ function cal(){
   const dd=!p||Math.abs(df)<.05?(r?'<span class="dd">&nbsp;</span>':''):`<span class="dd ${df<0?'down':'dup'}">${df<0?'▼':'▲'}${fmt(Math.abs(df))}</span>`;
   h+=`<button class="day${r?' has':''}${k===TK?' today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${vm+1}월 ${d}일${r?' '+fmt(r.w)+'kg':''}"><span class="dn${wd===0?' sun':''}">${d}</span>${r?`<span class="dw">${fmt(r.w)}</span>`:''}${dd}</button>`}
  $('days').innerHTML=h;
- $('sbox').innerHTML=S.sample?'<div class="sample"><span>지금 보이는 기록은 예시예요. 첫 기록을 저장하면 사라져요.</span><button class="tx" id="clr">예시 지우기</button></div>':'';
 }
 
 function day(){
@@ -276,10 +289,17 @@ function plan(){
 }
 
 function all(){theme();cal();day();tiles();chart();plan()}
-function fillProf(){$('ph').value=S.prof.h;$('pa').value=S.prof.age;$('ps').value=S.prof.sex;$('pc').value=S.prof.act;$('pg').value=S.prof.goal}
+function fillProf(){$('ph').value=S.prof.h||'';$('pa').value=S.prof.age;$('ps').value=S.prof.sex;$('pc').value=S.prof.act;$('pg').value=S.prof.goal||''}
 
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;$('msg').textContent='';cal();day();plan();$('w').focus({preventScroll:true})});
-$('sbox').addEventListener('click',e=>{if(e.target.id==='clr'){S.recs={};S.sample=false;store();all()}});
+$('ob').addEventListener('submit',e=>{e.preventDefault();
+ const h=parseFloat($('oh').value),w=parseFloat($('ow').value),g=parseFloat($('og').value),a=parseInt($('oa').value);
+ if(!(h>=100&&h<=230)){$('om').textContent='키를 100~230cm 사이로 적어 주세요';$('oh').focus();return}
+ if(!(w>=20&&w<=300)){$('om').textContent='몸무게를 20~300kg 사이로 적어 주세요';$('ow').focus();return}
+ S.prof.h=h;S.prof.sex=$('os').value;if(a>=10&&a<=100)S.prof.age=a;S.prof.goal=g>=20&&g<=300?g:w;
+ S.recs[TK]={w:Math.round(w*10)/10,m:'첫 기록'};S.ok=true;store();$('obw').hidden=true;fillProf();all();
+ $('msg').textContent='첫 기록 완료! 오늘부터 하루하루 적어 봐요'});
+if(!S.ok){$('obw').hidden=false;setTimeout(()=>$('oh').focus(),50)}
 $('prv').onclick=()=>{if(--vm<0){vm=11;vy--}all()};
 $('nxt').onclick=()=>{if(++vm>11){vm=0;vy++}all()};
 $('tod').onclick=()=>{vy=now.getFullYear();vm=now.getMonth();sel=TK;all()};
@@ -288,7 +308,6 @@ $('mn').onclick=()=>bump(-.1);$('pl').onclick=()=>bump(.1);
 function save(){
  const v=parseFloat($('w').value);
  if(!(v>=20&&v<=300)){$('msg').textContent='몸무게를 20~300kg 사이로 적어 주세요';return}
- if(S.sample){S.recs={};S.sample=false}
  S.recs[sel]={w:Math.round(v*10)/10,m:$('memo').value.trim()};store();
  const p=prevRec(sel),df=p?S.recs[sel].w-S.recs[p].w:0;
  all();$('msg').textContent=!p?'첫 기록 완료! 오늘부터 시작이에요':Math.abs(df)<.05?'저장했어요 · 지난 기록과 같아요':df<0?`저장했어요 · ${fmt(-df)}kg 줄었어요, 잘하고 있어요!`:`저장했어요 · ${fmt(df)}kg 늘었어요, 괜찮아요 내일 또!`;
