@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko" data-font="round">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사계절 다이어트 달력</title>
+<meta name="claude:search" content="달력에 매일 몸무게를 기록하는 다이어트 기록 앱. 키와 몸무게로 BMI와 하루 권장 칼로리를 계산해 요일별 운동 루틴과 식단을 추천합니다. 보고 있는 달의 계절에 따라 봄·여름·가을·겨울 색이 바뀌고, 둥근 글꼴과 반듯한 글꼴 중에서 고를 수 있어요. 체중 다이어리, 몸무게 트래커, 식단 플래너.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Do+Hyeon&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  다정하고 가벼운 개인 다이어리, 잔소리 없이 응원하는 말투
+   IDEA   벽에 거는 계절 달력: 넘기는 달마다 계절 색이 바뀌는 종이 달력
+   PICTURE 달력 자체가 그림. 칸마다 그날의 몸무게와 증감 화살표
+   COLOUR 계절별 색상(H)만 바꾸고 명도(L)·채도는 모든 계절에서 똑같이 고정(OKLCH)
+   TYPE   둥근(주아 + 고운돋움) / 반듯(도현 + 나눔고딕) 중 선택
+   LAYOUT 달력 + 그날 기록 → 체중 그래프 → 분석·운동·식단 */
+:root{--h:255;color-scheme:light dark;
+ --bg:light-dark(oklch(.965 .018 var(--h)),oklch(.19 .02 var(--h)));
+ --card:light-dark(oklch(.995 .004 var(--h)),oklch(.235 .024 var(--h)));
+ --soft:light-dark(oklch(.915 .045 var(--h)),oklch(.30 .045 var(--h)));
+ --line:light-dark(oklch(.87 .035 var(--h)),oklch(.35 .035 var(--h)));
+ --ink:light-dark(oklch(.27 .035 var(--h)),oklch(.95 .012 var(--h)));
+ --mute:light-dark(oklch(.47 .035 var(--h)),oklch(.76 .025 var(--h)));
+ --acc:light-dark(oklch(.50 .13 var(--h)),oklch(.80 .11 var(--h)));
+ --on:light-dark(#fff,oklch(.20 .03 var(--h)));
+ --up:light-dark(oklch(.50 .15 25),oklch(.79 .12 25));
+ --fh:'Jua',sans-serif;--fb:'Gowun Dodum',sans-serif;--r:22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-font=square]{--fh:'Do Hyeon',sans-serif;--fb:'Nanum Gothic',sans-serif;--r:8px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb);overflow-x:clip;transition:background .5s,color .5s}
+h1,h2,h3,.big,.dn{font-family:var(--fh);font-weight:400;line-height:1.1}
+h1{font-size:clamp(30px,5vw,44px);margin:0;text-wrap:balance}
+h2{font-size:28px;margin:0 0 14px}h3{font-size:20px;margin:0 0 6px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--soft);padding-bottom:22px;transition:background .5s}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.ttl{display:flex;align-items:center;gap:14px}.ttl svg{width:54px;height:54px;flex:none}
+.sub{color:var(--mute);margin:4px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:0 14px;min-height:40px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.seg .r{font-family:'Jua'}.seg .s{font-family:'Do Hyeon'}
+button,input,select{font-size:16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:clamp(16px,2.4vw,24px)}
+.calhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.calhd .big{font-size:34px}.calhd small{display:block;font:15px var(--fb);color:var(--mute)}
+.nav{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.tx{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-family:inherit}
+.wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk div{text-align:center;font-size:14px;color:var(--mute);padding-bottom:4px}
+.wk div:first-child{color:var(--up)}
+.day{aspect-ratio:1/1.02;border:1.5px solid transparent;background:var(--bg);border-radius:calc(var(--r)*.6);color:var(--ink);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;font-family:inherit;transition:transform .15s}
+.day:hover{transform:translateY(-2px)}
+.day.out{visibility:hidden}.day.has{background:var(--soft)}
+.day.today{border-color:var(--acc)}.day.sel{background:var(--acc);color:var(--on)}
+.dn{font-size:16px}.dw{font-size:14px;font-weight:700;white-space:nowrap}.dd{font-size:12px;white-space:nowrap}
+.dn.sun{color:var(--up)}.day.sel .dn,.day.sel .dd{color:var(--on)}
+.dn-,.down{color:var(--acc)}.dup{color:var(--up)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.sample{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-radius:calc(var(--r)*.6);padding:8px 8px 8px 14px;margin-bottom:12px;font-size:14px}
+.ed .big{font-size:26px}.wrow{display:flex;gap:8px;align-items:center;margin:14px 0 8px}
+.wrow input{flex:1;text-align:center;font:34px var(--fh);height:64px;border-radius:calc(var(--r)*.6);border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.ib.sq{border-radius:calc(var(--r)*.6);height:64px;width:52px;font-size:18px}
+label{display:block;font-size:14px;color:var(--mute)}
+.fld{width:100%;min-height:44px;padding:8px 12px;border-radius:calc(var(--r)*.5);border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;margin-top:4px}
+.btns{display:flex;gap:8px;margin-top:14px}
+.pri{flex:1;min-height:48px;border:0;border-radius:999px;background:var(--acc);color:var(--on);font:18px var(--fh);cursor:pointer}
+.msg{min-height:22px;font-size:14px;color:var(--acc);margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--bg);border-radius:calc(var(--r)*.6);padding:10px 12px}
+.tile b{display:block;font:26px var(--fh);white-space:nowrap}.tile span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.scale{position:relative;height:16px;border-radius:99px;display:flex;overflow:hidden;margin:14px 0 4px}
+.scale i{height:100%}.mk{position:absolute;top:-6px;width:6px;height:28px;border-radius:4px;background:var(--ink);transform:translateX(-3px);box-shadow:0 0 0 2px var(--card)}
+.sl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.verdict{font:22px var(--fh);margin:6px 0}
+.kc{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}.kc b{font-family:var(--fh);font-weight:400;font-size:20px;white-space:nowrap}
+.mac{margin-top:12px}.bar{height:10px;border-radius:9px;background:var(--bg);overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%;background:var(--acc)}
+ol.rt{list-style:none;margin:0;padding:0}
+.rt li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.rt .d{width:40px;height:40px;border-radius:999px;background:var(--soft);display:grid;place-items:center;font-family:var(--fh)}
+.rt li.now .d{background:var(--acc);color:var(--on)}
+.rt p{margin:0;font-size:14px;color:var(--mute)}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.meal h3{margin:0;font-size:18px}.meal b{font-family:var(--fh);font-weight:400;white-space:nowrap}.meal p{grid-column:1/-1;margin:0;font-size:15px}
+footer{font-size:13px;color:var(--mute);text-align:center;padding-bottom:30px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.wk,.days{gap:3px}.dw{font-size:12px}.dd{display:none}.calhd .big{font-size:28px}.day{padding:4px 2px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+ <div class="ttl"><svg id="emb" viewBox="0 0 60 60" aria-hidden="true"></svg>
+  <div><h1>사계절 다이어트 달력</h1><p class="sub" id="ssub">매일 한 칸씩, 가볍게 기록해요</p></div></div>
+ <div class="ctl">
+  <div class="seg" role="group" aria-label="글꼴"><button class="r" data-f="round">둥글둥글</button><button class="s" data-f="square">반듯반듯</button></div>
+  <div class="seg" role="group" aria-label="계절 색" id="sseg"></div>
+ </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap grid">
+ <div class="card">
+  <div id="sbox"></div>
+  <div class="calhd"><div class="big" id="mt"></div>
+   <div class="nav"><button class="tx" id="tod">오늘</button><button class="ib" id="prv" aria-label="이전 달">‹</button><button class="ib" id="nxt" aria-label="다음 달">›</button></div></div>
+  <div class="wk"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+  <div class="days" id="days"></div>
+  <p class="note">칸을 누르면 그날 몸무게를 적을 수 있어요. <span class="down">▼</span> 전 기록보다 줄었을 때 · <span class="dup">▲</span> 늘었을 때</p>
+ </div>
+ <div class="card ed">
+  <div class="big" id="dt"></div>
+  <div class="wrow"><button class="ib sq" id="mn" aria-label="0.1kg 빼기">−</button>
+   <input id="w" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="0.0" aria-label="몸무게(kg)">
+   <button class="ib sq" id="pl" aria-label="0.1kg 더하기">+</button></div>
+  <label for="memo">한 줄 메모</label><input class="fld" id="memo" maxlength="60" placeholder="예: 저녁 일찍 먹음, 30분 걷기">
+  <div class="btns"><button class="pri" id="save">기록하기</button><button class="tx" id="del">지우기</button></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="tiles" id="tiles"></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+ <h2 id="ct">이번 달 몸무게 흐름</h2><div class="fig"><svg id="ch" role="img" aria-label="몸무게 그래프"></svg></div>
+</div></section>
+
+<section class="band" style="background:var(--soft);transition:background .5s"><div class="wrap">
+ <h2>내 몸 분석 &amp; 추천</h2>
+ <div class="form">
+  <div><label for="ph">키 (cm)</label><input class="fld" id="ph" type="number" inputmode="decimal" step="0.1"></div>
+  <div><label for="pa">나이</label><input class="fld" id="pa" type="number" inputmode="numeric"></div>
+  <div><label for="ps">성별</label><select class="fld" id="ps"><option value="f">여성</option><option value="m">남성</option></select></div>
+  <div><label for="pc">평소 활동량</label><select class="fld" id="pc"><option value="1.2">거의 앉아 있음</option><option value="1.375">가볍게 움직임</option><option value="1.55">주 3~5회 운동</option><option value="1.725">매일 운동</option></select></div>
+  <div><label for="pg">목표 몸무게 (kg)</label><input class="fld" id="pg" type="number" inputmode="decimal" step="0.1"></div>
+ </div>
+ <div class="cols">
+  <div class="card" id="ana"></div>
+  <div class="card"><h3>이번 주 운동 루틴</h3><ol class="rt" id="rt"></ol></div>
+  <div class="card"><h3 id="dh">오늘의 식단</h3><div id="diet"></div></div>
+ </div>
+</div></section>
+</main>
+<footer class="band">키·몸무게로 계산한 일반적인 참고용 추천이에요. 질환이 있거나 임신 중이라면 전문가와 먼저 상담해 주세요. 기록은 이 브라우저에만 저장돼요.</footer>
+
+<script>
+{
+const K='ganadi-diet-v1',$=id=>document.getElementById(id),R=document.documentElement;
+const pad=n=>String(n).padStart(2,'0'),key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const now=new Date(),TK=key(now.getFullYear(),now.getMonth(),now.getDate());
+const SEA={spring:{n:'봄',h:350,s:'벚꽃 핀 봄'},summer:{n:'여름',h:195,s:'시원한 바다 여름'},autumn:{n:'가을',h:50,s:'단풍 든 가을'},winter:{n:'겨울',h:255,s:'눈 내리는 겨울'}};
+const seasonOf=m=>m>=2&&m<=4?'spring':m>=5&&m<=7?'summer':m>=8&&m<=10?'autumn':'winter';
+let S;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.recs){S={recs:{},prof:{h:163,age:28,sex:'f',act:1.375,goal:55},font:'round',season:'auto',sample:true};
+ for(let i=24;i>=0;i--){if(i%4===2)continue;const d=new Date(now);d.setDate(d.getDate()-i);
+  S.recs[key(d.getFullYear(),d.getMonth(),d.getDate())]={w:Math.round((61.2+i*.07+Math.sin(i*1.7)*.35)*10)/10,m:''}}}
+const store=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let vy=now.getFullYear(),vm=now.getMonth(),sel=TK;
+
+const sorted=()=>Object.keys(S.recs).sort();
+const prevRec=k=>{let p=null;for(const x of sorted()){if(x>=k)break;p=x}return p};
+const latest=()=>{const a=sorted();return a.length?S.recs[a[a.length-1]].w:null};
+const fmt=n=>(Math.round(n*10)/10).toFixed(1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const EMB={spring:'<g fill="var(--acc)">'+[0,72,144,216,288].map(a=>`<ellipse cx="30" cy="16" rx="8" ry="12" transform="rotate(${a} 30 30)"/>`).join('')+'</g><circle cx="30" cy="30" r="5" fill="var(--card)"/>',
+ summer:'<circle cx="30" cy="30" r="11" fill="var(--acc)"/><g stroke="var(--acc)" stroke-width="4" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>`<line x1="30" y1="6" x2="30" y2="12" transform="rotate(${a} 30 30)"/>`).join('')+'</g>',
+ autumn:'<path d="M30 6l5 11 9-4-3 11 11 3-10 7 4 9-12-3-4 14-4-14-12 3 4-9-10-7 11-3-3-11 9 4z" fill="var(--acc)"/>',
+ winter:'<g stroke="var(--acc)" stroke-width="4" stroke-linecap="round" fill="none">'+[0,60,120].map(a=>`<g transform="rotate(${a} 30 30)"><line x1="30" y1="5" x2="30" y2="55"/><path d="M23 11l7 7 7-7M23 49l7-7 7 7"/></g>`).join('')+'</g>'};
+
+function theme(){
+ const s=S.season==='auto'?seasonOf(vm):S.season;
+ R.style.setProperty('--h',SEA[s].h);R.dataset.font=S.font;
+ $('emb').innerHTML=EMB[s];$('ssub').textContent=`${SEA[s].s} · 매일 한 칸씩 가볍게 기록해요`;
+ $('sseg').innerHTML=[['auto','자동'],...Object.entries(SEA).map(([k,v])=>[k,v.n])].map(([k,n])=>`<button data-s="${k}" aria-pressed="${S.season===k}">${n}</button>`).join('');
+ document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',S.font===b.dataset.f));
+}
+
+function cal(){
+ $('mt').innerHTML=`${vm+1}월<small>${vy}년</small>`;
+ const first=new Date(vy,vm,1).getDay(),n=new Date(vy,vm+1,0).getDate();let h='';
+ for(let i=0;i<first;i++)h+='<button class="day out" tabindex="-1" aria-hidden="true"></button>';
+ for(let d=1;d<=n;d++){const k=key(vy,vm,d),r=S.recs[k],p=r&&prevRec(k),df=p?r.w-S.recs[p].w:0,wd=(first+d-1)%7;
+  const dd=!p||Math.abs(df)<.05?(r?'<span class="dd">&nbsp;</span>':''):`<span class="dd ${df<0?'down':'dup'}">${df<0?'▼':'▲'}${fmt(Math.abs(df))}</span>`;
+  h+=`<button class="day${r?' has':''}${k===TK?' today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${vm+1}월 ${d}일${r?' '+fmt(r.w)+'kg':''}"><span class="dn${wd===0?' sun':''}">${d}</span>${r?`<span class="dw">${fmt(r.w)}</span>`:''}${dd}</button>`}
+ $('days').innerHTML=h;
+ $('sbox').innerHTML=S.sample?'<div class="sample"><span>지금 보이는 기록은 예시예요. 첫 기록을 저장하면 사라져요.</span><button class="tx" id="clr">예시 지우기</button></div>':'';
+}
+
+function day(){
+ const [y,m,d]=sel.split('-').map(Number),wd='일월화수목금토'[new Date(y,m-1,d).getDay()],r=S.recs[sel];
+ $('dt').textContent=`${m}월 ${d}일 (${wd})${sel===TK?' · 오늘':''}`;
+ $('w').value=r?fmt(r.w):'';$('memo').value=r?r.m||'':'';
+ if(!r){const p=prevRec(sel);$('w').placeholder=p?fmt(S.recs[p].w):'0.0'}
+ $('del').style.visibility=r?'visible':'hidden';
+}
+
+function tiles(){
+ const a=sorted(),cur=latest(),hm=S.prof.h/100;
+ const mk=Object.keys(S.recs).filter(k=>k.startsWith(`${vy}-${pad(vm+1)}`)).sort();
+ const mchg=mk.length>1?S.recs[mk[mk.length-1]].w-S.recs[mk[0]].w:null;
+ const left=cur&&S.prof.goal?cur-S.prof.goal:null;
+ const t=[[cur?fmt(cur)+'kg':'—','최근 몸무게'],[cur&&hm?(cur/hm/hm).toFixed(1):'—','BMI'],
+  [mchg==null?'—':(mchg>0?'+':'')+fmt(mchg)+'kg',`${vm+1}월 변화`],[left==null?'—':Math.abs(left)<.05?'도착!':fmt(Math.abs(left))+'kg',left>0?'목표까지 빼기':left<0?'목표까지 늘리기':'목표까지']];
+ $('tiles').innerHTML=t.map(([b,s])=>`<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('')+`<p class="note" style="grid-column:1/-1">기록한 날 ${a.length}일 · 이번 달 ${mk.length}일</p>`;
+}
+
+const ch=$('ch');
+function chart(){
+ const W=ch.clientWidth,H=ch.clientHeight,n=new Date(vy,vm+1,0).getDate();
+ const pts=Object.keys(S.recs).filter(k=>k.startsWith(`${vy}-${pad(vm+1)}`)).sort().map(k=>[+k.slice(8),S.recs[k].w]);
+ $('ct').textContent=`${vm+1}월 몸무게 흐름`;
+ if(pts.length<2){ch.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="16">이 달에 기록이 두 개 이상 모이면 그래프가 그려져요</text>`;return}
+ const g=+S.prof.goal||null,ws=pts.map(p=>p[1]);let lo=Math.min(...ws),hi=Math.max(...ws);
+ if(g&&g>lo-3&&g<hi+3){lo=Math.min(lo,g);hi=Math.max(hi,g)}lo=Math.floor(lo-.5);hi=Math.ceil(hi+.5);
+ const L=44,Rr=16,T=14,B=28,x=d=>L+(d-1)/(n-1)*(W-L-Rr),y=w=>T+(hi-w)/(hi-lo)*(H-T-B);
+ const step=Math.max(1,Math.ceil((hi-lo)/5));let s='';
+ for(let v=lo;v<=hi;v+=step)s+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+5}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`;
+ const ds=W<520?[1,15,n]:[1,5,10,15,20,25,n];
+ ds.forEach(d=>s+=`<text x="${x(d)}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--mute)">${d}일</text>`);
+ if(g&&g>=lo&&g<=hi)s+=`<line x1="${L}" x2="${W-Rr}" y1="${y(g)}" y2="${y(g)}" stroke="var(--up)" stroke-dasharray="6 5" stroke-width="1.5"/><text x="${W-Rr}" y="${y(g)-6}" text-anchor="end" font-size="13" fill="var(--up)">목표 ${g}kg</text>`;
+ const line=pts.map(([d,w],i)=>`${i?'L':'M'}${x(d)},${y(w)}`).join('');
+ s+=`<path d="${line}L${x(pts.at(-1)[0])},${H-B}L${x(pts[0][0])},${H-B}Z" fill="var(--acc)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+ s+=pts.map(([d,w])=>`<circle cx="${x(d)}" cy="${y(w)}" r="${W<520?3.5:5}" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"><title>${d}일 ${fmt(w)}kg</title></circle>`).join('');
+ ch.innerHTML=s;
+}
+const ro=new ResizeObserver(chart);ro.observe(ch);
+
+const RT={
+ obese:[['빠르게 걷기','숨이 살짝 찰 정도로 40분'],['맨몸 근력','의자 스쿼트·벽 푸시업·힙브릿지 3세트 + 걷기 20분'],['관절 편한 유산소','실내자전거나 수영 35분'],['스트레칭·요가','온몸을 천천히 풀어요 30분'],['맨몸 근력','스쿼트·벽 푸시업·버드독 3세트 + 걷기 20분'],['가벼운 산책·등산','친구와 수다 떨며 60분'],['쉬는 날','푹 자고 물 많이 마시기']],
+ lose:[['인터벌 걷기·달리기','1분 빠르게 + 2분 천천히, 30분'],['하체 근력','스쿼트·런지·힙브릿지 각 3×12, 40분'],['유산소','줄넘기·사이클·계단 40분'],['상체·코어','푸시업·밴드 로우·플랭크 각 3세트, 40분'],['전신 서킷','버피·마운틴클라이머·스쿼트 점프 20분 + 걷기 20분'],['야외 활동','자전거·등산·댄스 60분'],['쉬는 날','폼롤러로 가볍게 풀기 15분']],
+ keep:[['유산소','빠르게 걷기나 러닝 30분'],['전신 근력','스쿼트·푸시업·로우 3세트, 40분'],['스트레칭·요가','30분'],['유산소','사이클·수영 30분'],['전신 근력','런지·플랭크·데드버그 3세트, 40분'],['좋아하는 운동','배드민턴·클라이밍·댄스 60분'],['쉬는 날','산책 정도로 쉬어요']],
+ gain:[['하체 근력','스쿼트·런지 4×10, 무게를 조금씩 올려요 45분'],['상체 밀기','푸시업·딥스·숄더프레스 4×10, 40분'],['가벼운 회복','걷기 20분 + 스트레칭'],['상체 당기기','밴드 로우·풀다운·컬 4×10, 40분'],['전신 근력','스쿼트·푸시업·힙힌지 45분'],['가벼운 산책','30분, 무리하지 않기'],['쉬는 날','잘 먹고 잘 자기가 운동이에요']]};
+const MEN={
+ light:{아침:['그릭요거트 + 블루베리 + 견과 한 줌','통밀빵 1쪽 + 삶은 달걀 2개 + 방울토마토','오트밀(우유) + 바나나 반 개','현미밥 반 공기 + 계란찜 + 김','두부 스크램블 + 통밀 토스트','고구마 1개 + 저지방 우유 + 달걀','현미 누룽지 + 계란말이 + 나물'],
+  점심:['현미밥 2/3공기 + 닭가슴살 구이 + 나물 2종','연어 포케(현미·채소 듬뿍)','잡곡밥 + 된장찌개 + 생선구이','메밀국수 + 수육 몇 점','비빔밥(밥 2/3, 고추장 조금)','닭가슴살 샐러드 + 통밀 랩','잡곡밥 + 살코기 제육 + 쌈채소'],
+  저녁:['두부 샐러드 + 삶은 달걀','연어구이 + 구운 채소','닭가슴살 스테이크 + 고구마 반 개','순두부찌개 + 밥 1/3공기','소고기 샤브샤브(채소 듬뿍)','곤약밥 + 고등어구이 + 미역국','오징어 볶음 + 양배추 쌈'],
+  간식:['사과 반 개','방울토마토 한 컵','삶은 달걀 1개','아몬드 10알','플레인 요거트','오이·당근 스틱','두유 1팩']},
+ gain:{아침:['오트밀 + 바나나 + 땅콩버터','밥 1공기 + 계란후라이 2개 + 김치','베이글 + 크림치즈 + 우유','고구마 2개 + 우유 + 삶은 달걀 2개','토스트 2쪽 + 스크램블 + 아보카도','그래놀라 + 요거트 + 바나나','밥 1공기 + 소고기 미역국 + 계란말이'],
+  점심:['밥 1공기 + 닭갈비 + 쌈채소','소불고기 덮밥','연어 포케(밥 넉넉히) + 아보카도','잡곡밥 + 고등어조림 + 나물','비빔밥 + 계란후라이 2개','닭가슴살 파스타','돈가스 정식(샐러드 곁들임)'],
+  저녁:['밥 1공기 + 소고기 구이 + 된장국','연어 스테이크 + 감자','닭다리살 구이 + 현미밥','두부 김치찌개 + 밥 1공기','삼계탕','고구마 + 닭가슴살 + 샐러드(올리브유)','잡채밥 + 계란국'],
+  간식:['바나나 + 우유','견과 한 줌 + 치즈','단백질 쉐이크','떡 2조각 + 두유','고구마 1개','요거트 + 그래놀라','통밀 크래커 + 땅콩버터']}};
+
+function plan(){
+ const p=S.prof,cur=latest(),hm=p.h/100;
+ if(!cur||!hm){$('ana').innerHTML='<h3>분석</h3><p>키와 몸무게를 기록하면 분석해 드려요.</p>';$('rt').innerHTML='';$('diet').innerHTML='';return}
+ const bmi=cur/hm/hm,cat=bmi<18.5?['저체중','조금 더 든든히 챙겨 먹어도 괜찮아요']:bmi<23?['정상','지금 몸을 잘 유지하고 있어요']:bmi<25?['과체중','조금만 줄이면 정상 범위예요']:['비만','천천히, 관절 편한 운동부터 시작해요'];
+ const g=+p.goal||cur,mode=g<cur-.2?'lose':g>cur+.2?'gain':'keep';
+ const bmr=10*cur+6.25*p.h-5*p.age+(p.sex==='m'?5:-161),tdee=bmr*p.act;
+ const kcal=Math.round((mode==='lose'?Math.max(bmr*1.05,tdee-500,p.sex==='m'?1500:1200):mode==='gain'?tdee+300:tdee)/10)*10;
+ const pro=Math.round(cur*(mode==='lose'?1.6:mode==='gain'?1.8:1.2)),fat=Math.round(kcal*.25/9),carb=Math.max(0,Math.round((kcal-pro*4-fat*9)/4));
+ const weeks=mode==='keep'?0:Math.ceil(Math.abs(cur-g)/(mode==='lose'?.5:.25));
+ const pos=Math.min(100,Math.max(0,(bmi-15)/20*100)),seg=[[3.5,.45],[4.5,.62],[2,.75],[10,.55]];
+ const hues=[230,150,75,25];
+ $('ana').innerHTML=`<h3>BMI ${bmi.toFixed(1)}</h3><div class="verdict">${cat[0]}</div><p style="margin:0">${cat[1]}</p>
+  <div class="scale">${seg.map(([w],i)=>`<i style="width:${w*5}%;background:oklch(.78 .1 ${hues[i]})"></i>`).join('')}<span class="mk" style="left:${pos}%"></span></div>
+  <div class="sl"><span>15</span><span>18.5</span><span>23</span><span>25</span><span>35</span></div>
+  <div style="margin-top:14px"><div class="kc"><span>기초대사량</span><b>${Math.round(bmr).toLocaleString()} kcal</b></div><div class="kc"><span>하루 소모량</span><b>${Math.round(tdee).toLocaleString()} kcal</b></div><div class="kc"><span>추천 섭취량</span><b>${kcal.toLocaleString()} kcal</b></div></div>
+  <div class="mac">${[['단백질',pro,pro*4],['탄수화물',carb,carb*4],['지방',fat,fat*9]].map(([n,gr,k])=>`<div class="sl"><span>${n}</span><span>${gr}g</span></div><div class="bar"><i style="width:${Math.round(k/kcal*100)}%"></i></div>`).join('')}</div>
+  <p class="note">${mode==='keep'?'목표 몸무게에 도착했어요. 지금처럼 유지해요!':`목표 ${fmt(g)}kg까지 주 ${mode==='lose'?'0.5':'0.25'}kg씩, 약 ${weeks}주 예상이에요.`}</p>`;
+ const rk=mode==='lose'?(bmi>=25?'obese':'lose'):mode,todayIdx=(now.getDay()+6)%7;
+ $('rt').innerHTML=RT[rk].map(([t,d],i)=>`<li class="${i===todayIdx?'now':''}"><span class="d">${'월화수목금토일'[i]}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('');
+ const [y,m,d]=sel.split('-').map(Number),di=new Date(y,m-1,d).getDay(),M=MEN[mode==='gain'?'gain':'light'],sp={아침:.25,점심:.35,저녁:.3,간식:.1};
+ $('dh').textContent=`${m}월 ${d}일 식단`;
+ $('diet').innerHTML=Object.keys(sp).map(n=>`<div class="meal"><h3>${n}</h3><b>약 ${Math.round(kcal*sp[n]/10)*10} kcal</b><p>${M[n][di]}</p></div>`).join('')+
+  `<p class="note">${mode==='lose'?'국물은 반만, 물은 하루 1.5~2L. 저녁은 자기 3시간 전에 마쳐요.':mode==='gain'?'세 끼를 거르지 말고 간식으로 칼로리를 채워요. 운동 후 단백질 챙기기!':'밥은 1공기까지 괜찮아요. 채소를 먼저 먹으면 포만감이 좋아요.'} 날짜를 바꾸면 메뉴도 바뀌어요.</p>`;
+}
+
+function all(){theme();cal();day();tiles();chart();plan()}
+function fillProf(){$('ph').value=S.prof.h;$('pa').value=S.prof.age;$('ps').value=S.prof.sex;$('pc').value=S.prof.act;$('pg').value=S.prof.goal}
+
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sel=b.dataset.k;$('msg').textContent='';cal();day();plan();$('w').focus({preventScroll:true})});
+$('sbox').addEventListener('click',e=>{if(e.target.id==='clr'){S.recs={};S.sample=false;store();all()}});
+$('prv').onclick=()=>{if(--vm<0){vm=11;vy--}all()};
+$('nxt').onclick=()=>{if(++vm>11){vm=0;vy++}all()};
+$('tod').onclick=()=>{vy=now.getFullYear();vm=now.getMonth();sel=TK;all()};
+const bump=d=>{const v=parseFloat($('w').value||$('w').placeholder)||0;$('w').value=fmt(Math.max(0,v+d))};
+$('mn').onclick=()=>bump(-.1);$('pl').onclick=()=>bump(.1);
+function save(){
+ const v=parseFloat($('w').value);
+ if(!(v>=20&&v<=300)){$('msg').textContent='몸무게를 20~300kg 사이로 적어 주세요';return}
+ if(S.sample){S.recs={};S.sample=false}
+ S.recs[sel]={w:Math.round(v*10)/10,m:$('memo').value.trim()};store();
+ const p=prevRec(sel),df=p?S.recs[sel].w-S.recs[p].w:0;
+ all();$('msg').textContent=!p?'첫 기록 완료! 오늘부터 시작이에요':Math.abs(df)<.05?'저장했어요 · 지난 기록과 같아요':df<0?`저장했어요 · ${fmt(-df)}kg 줄었어요, 잘하고 있어요!`:`저장했어요 · ${fmt(df)}kg 늘었어요, 괜찮아요 내일 또!`;
+}
+$('save').onclick=save;$('w').addEventListener('keydown',e=>{if(e.key==='Enter')save()});$('memo').addEventListener('keydown',e=>{if(e.key==='Enter')save()});
+$('del').onclick=()=>{delete S.recs[sel];store();all();$('msg').textContent='그날 기록을 지웠어요'};
+document.querySelector('.top').addEventListener('click',e=>{const f=e.target.closest('[data-f]'),s=e.target.closest('[data-s]');
+ if(f)S.font=f.dataset.f;else if(s)S.season=s.dataset.s;else return;store();theme();chart()});
+[['ph','h'],['pa','age'],['ps','sex'],['pc','act'],['pg','goal']].forEach(([id,k])=>$(id).addEventListener('input',()=>{
+ const v=$(id).value;S.prof[k]=k==='sex'?v:parseFloat(v)||0;store();tiles();chart();plan()}));
+// 메모는 달력 칸 제목으로 보여 줘요
+$('days').addEventListener('mouseover',e=>{const b=e.target.closest('[data-k]');if(b&&S.recs[b.dataset.k]?.m)b.title=S.recs[b.dataset.k].m});
+fillProf();all();
+}
+</script>
+</body>
+</html>
