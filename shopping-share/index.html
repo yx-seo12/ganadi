@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쇼핑 링크 보내기</title>
+<meta name="claude:search" content="쇼핑몰 상품 링크를 붙여넣어 쇼핑 목록을 만들고, 모은 링크 전체를 한 번에 복사하거나 공유 링크로 상대방에게 보내는 웹앱. 여러 링크를 한꺼번에 붙여넣으면 자동으로 나눠 담고, 이름·수량·메모를 달고 체크할 수 있다. 파란 헤더와 노란 강조색의 장바구니 목록 형태.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1330);--ink:light-dark(#121633,#eef0fb);--dim:light-dark(#5b6185,#a5abd0);--line:light-dark(#e3e6f3,#262e5c);--card:light-dark(#f5f6fc,#151c44);--blue:#2340d9;--sun:#ffe14d;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:28px 16px 84px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font:400 clamp(32px,7vw,48px)/1.05 'Do Hyeon',sans-serif;margin:0 0 8px}
+header p{margin:0;color:#d7ddff;max-width:34em}
+main{padding:0 16px 48px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:-60px;box-shadow:0 10px 30px #0b154a26}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
+textarea,input{width:100%;font:16px 'Noto Sans KR',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{min-height:92px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:700 15px 'Noto Sans KR',sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;background:var(--card);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.pri{background:var(--blue);color:#fff}
+.sun{background:var(--sun);color:#121633}
+.ghost{background:none;border:1px solid var(--line)}
+.hint{font-size:13px;color:var(--dim);margin:8px 0 0}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin:28px 0 10px}
+.bar h2{font:400 26px 'Do Hyeon',sans-serif;margin:0}
+#name{font:400 26px 'Do Hyeon',sans-serif;background:none;border:0;border-bottom:2px dashed var(--line);border-radius:0;padding:2px 0;width:auto;max-width:100%}
+ul{list-style:none;margin:0;padding:0}
+li.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.ck{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--line);background:none;font-size:20px}
+.done .ck{background:var(--blue);border-color:var(--blue);color:#fff}
+.done .t{text-decoration:line-through;color:var(--dim)}
+.t{font-weight:700;overflow-wrap:anywhere}
+.u{display:block;font-size:13px;color:var(--blue);overflow-wrap:anywhere;text-decoration:none}
+:root:not([data-theme=light]) .u{color:light-dark(var(--blue),#9fb0ff)}
+.meta{font-size:13px;color:var(--dim);margin-top:2px}
+.tag{display:inline-block;background:var(--sun);color:#121633;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-right:6px}
+.act{display:flex;gap:4px}
+.act button{min-height:44px;min-width:44px;padding:0 10px;font-size:13px;background:none;border:1px solid var(--line)}
+.edit{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px}
+.edit input:first-child,.edit .full{grid-column:1/3}
+.empty{padding:36px 16px;text-align:center;color:var(--dim);border:2px dashed var(--line);border-radius:18px}
+.send{background:var(--blue);color:#fff;border-radius:18px;padding:18px;margin-top:24px}
+.send h2{font:400 26px 'Do Hyeon',sans-serif;margin:0 0 4px}
+.send p{margin:0 0 12px;color:#d7ddff;font-size:14px}
+.send textarea{background:#0e1f80;color:#fff;border-color:#4a63e6;min-height:160px;font-size:14px}
+.send .ghost{color:#fff;border-color:#6b80ee}
+.recv{background:var(--sun);color:#121633;border-radius:18px;padding:16px 18px;margin-top:-60px;margin-bottom:16px;position:relative}
+.recv h2{font:400 24px 'Do Hyeon',sans-serif;margin:0 0 4px}
+.recv .pri{margin-top:10px}
+#toast{white-space:nowrap;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#121633;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast.on{opacity:1;pointer-events:auto}
+#toast button{min-height:36px;background:var(--sun);color:#121633}
+.sample{font-size:13px;color:var(--dim);margin-top:8px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>쇼핑 링크 보내기</h1>
+<p>사고 싶은 상품 링크를 붙여넣어 모아두고, 모은 링크 전부를 한 번에 상대방에게 보내세요.</p>
+</div></header>
+<main><div class="wrap">
+<section class="recv" id="recv" hidden></section>
+<section class="panel">
+<form id="addf">
+<label for="inp">상품 링크 붙여넣기</label>
+<textarea id="inp" placeholder="https://… 링크를 붙여넣으세요. 여러 개를 한꺼번에 붙여넣어도 하나씩 나눠 담겨요."></textarea>
+<div class="row" style="margin-top:10px">
+<button class="pri" type="submit">목록에 담기</button>
+<button class="ghost" type="button" id="paste">클립보드에서 붙여넣기</button>
+</div>
+<p class="hint">쇼핑앱의 ‘공유 → 링크 복사’로 받은 문구를 그대로 붙여넣어도 링크만 골라 담아요.</p>
+</form>
+</section>
+
+<div class="bar">
+<input id="name" aria-label="목록 이름" maxlength="40">
+<div class="row">
+<span id="cnt" class="meta"></span>
+<button class="ghost" id="clr" type="button">모두 지우기</button>
+</div>
+</div>
+<ul id="list"></ul>
+
+<section class="send" id="send">
+<h2>상대방에게 보내기</h2>
+<p>아래 버튼으로 담은 링크 전부를 한 번에 보낼 수 있어요. 카카오톡·문자·메일 어디에나 붙여넣으면 됩니다.</p>
+<div class="row">
+<button class="sun" id="copyAll" type="button">링크 전체 복사</button>
+<button class="ghost" id="shareBtn" type="button" hidden>공유하기</button>
+<button class="ghost" id="copyLink" type="button">목록 열기 링크 복사</button>
+<a class="btn ghost" id="sms" href="#">문자로 보내기</a>
+</div>
+<label for="out" style="margin-top:14px;color:#d7ddff">보낼 내용 미리보기 (직접 고쳐도 돼요)</label>
+<textarea id="out" spellcheck="false"></textarea>
+<div class="row" style="margin-top:8px">
+<label style="display:flex;gap:8px;align-items:center;font-weight:500;color:#fff;margin:0"><input type="checkbox" id="onlyTodo" style="width:20px;height:20px"> 체크 안 한 상품만 보내기</label>
+</div>
+</section>
+</div></main>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button" hidden>되돌리기</button></div>
+
+<script>
+{
+const KEY='shoplinks.v1';
+const SHOPS={'coupang':'쿠팡','naver':'네이버','11st':'11번가','gmarket':'G마켓','auction':'옥션','ssg':'SSG','musinsa':'무신사','kurly':'컬리','29cm':'29CM','oliveyoung':'올리브영','aliexpress':'알리익스프레스','temu':'테무','amazon':'아마존','ohou':'오늘의집','zigzag':'지그재그','ably':'에이블리','wconcept':'W컨셉','lotteon':'롯데ON','tmon':'티몬','wemakeprice':'위메프','kakao':'카카오','daiso':'다이소','ikea':'이케아'};
+let st={name:'우리 쇼핑 목록',items:[]},editing=null,undoSnap=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.items))st=d}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const shop=u=>{try{const h=new URL(u).hostname.replace(/^(www|m|link|smartstore|shopping|brand)\./,'');for(const k in SHOPS)if(h.includes(k))return SHOPS[k];return h}catch(e){return ''}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function parse(text){
+  const out=[];const lines=text.split(/\n/);let pending='';
+  for(const ln of lines){
+    const urls=ln.match(/https?:\/\/[^\s<>"'）)\]]+/g);
+    if(!urls){const t=ln.trim();if(t)pending=t;continue}
+    const rest=ln.replace(/https?:\/\/\S+/g,'').replace(/^[\s\d.\-*·•)]+/,'').trim();
+    for(const u of urls){const clean=u.replace(/[.,;!?]+$/,'');out.push({id:uid(),url:clean,title:(rest||pending||'').slice(0,80),qty:1,memo:'',done:false});}
+    pending='';
+  }
+  return out;
+}
+function toast(msg,canUndo){
+  $('tmsg').textContent=msg;$('undo').hidden=!canUndo;$('toast').classList.add('on');
+  clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),canUndo?5000:2200);
+}
+function snap(){undoSnap=JSON.stringify(st)}
+function title(it){return it.title||shop(it.url)+' 상품'}
+function render(){
+  $('name').value=st.name;
+  const n=st.items.length,d=st.items.filter(i=>i.done).length;
+  $('cnt').textContent=n?`${n}개 · 체크 ${d}개`:'';
+  $('clr').hidden=!n;
+  $('list').innerHTML=n?st.items.map((it,i)=>`<li class="it${it.done?' done':''}" data-id="${esc(it.id)}">
+    <button class="ck" data-a="ck" aria-label="체크">${it.done?'✓':''}</button>
+    <div><div class="t">${esc(title(it))}</div>
+    <a class="u" href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.url)}</a>
+    <div class="meta"><span class="tag">${esc(shop(it.url))}</span>${it.qty>1?'수량 '+esc(it.qty)+'개 ':''}${esc(it.memo)}</div></div>
+    <div class="act"><button data-a="up" aria-label="위로" ${i?'':'disabled'}>↑</button><button data-a="ed">수정</button><button data-a="rm">삭제</button></div>
+    ${editing===it.id?`<div class="edit"><input data-f="title" placeholder="상품 이름" value="${esc(it.title)}"><input data-f="memo" placeholder="메모 (색상, 사이즈 등)" value="${esc(it.memo)}"><input data-f="qty" type="number" min="1" value="${esc(it.qty)}" aria-label="수량"><input class="full" data-f="url" value="${esc(it.url)}" aria-label="링크"><button class="pri full" data-a="ok">저장</button></div>`:''}
+  </li>`).join(''):`<li class="empty">아직 담긴 링크가 없어요.<br>위 칸에 상품 링크를 붙여넣어 보세요.</li>`;
+  $('send').hidden=!n;
+  $('out').value=buildText();
+  $('sms').href='sms:?&body='+encodeURIComponent($('out').value);
+  save();
+}
+function sendItems(){return $('onlyTodo').checked?st.items.filter(i=>!i.done):st.items}
+function buildText(){
+  const its=sendItems();
+  return `🛒 ${st.name} (${its.length}개)\n\n`+its.map((it,i)=>`${i+1}. ${title(it)}${it.qty>1?' ×'+it.qty:''}${it.memo?' — '+it.memo:''}\n${it.url}`).join('\n\n');
+}
+const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function shareURL(){
+  const data={n:st.name,i:sendItems().map(it=>[it.title,it.url,it.qty,it.memo])};
+  return location.href.split('#')[0]+'#l='+b64e(JSON.stringify(data));
+}
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg)}
+  catch(e){const o=$('out');o.focus();o.select();toast('복사가 막혀 있어요. 선택된 내용을 직접 복사하세요')}
+}
+function readHash(){
+  const m=location.hash.match(/^#l=(.+)$/);if(!m)return;
+  let d;try{d=JSON.parse(b64d(m[1]))}catch(e){return}
+  if(!d||!Array.isArray(d.i))return;
+  const items=d.i.filter(x=>Array.isArray(x)&&/^https?:\/\//.test(x[1])).map(x=>({id:uid(),title:String(x[0]||''),url:String(x[1]),qty:Math.max(1,parseInt(x[2])||1),memo:String(x[3]||''),done:false}));
+  const r=$('recv');r.hidden=false;
+  r.innerHTML=`<h2>받은 쇼핑 목록: ${esc(d.n||'쇼핑 목록')}</h2><div>링크 ${items.length}개가 도착했어요.</div>
+  <ul style="margin-top:8px">${items.map(it=>`<li style="padding:4px 0"><a href="${esc(it.url)}" target="_blank" rel="noopener" style="color:#121633;font-weight:700;overflow-wrap:anywhere">${esc(it.title||shop(it.url)+' 상품')}</a>${it.qty>1?' ×'+esc(it.qty):''}${it.memo?' — '+esc(it.memo):''}</li>`).join('')}</ul>
+  <button class="pri" id="take" type="button">내 목록에 모두 담기</button>`;
+  $('take').onclick=()=>{snap();if(!st.items.length)st.name=d.n||st.name;st.items.push(...items);r.hidden=true;history.replaceState(null,'',location.href.split('#')[0]);render();toast(`${items.length}개를 담았어요`,true)};
+  document.querySelector('.panel').style.marginTop='0';
+}
+
+$('addf').onsubmit=e=>{
+  e.preventDefault();const add=parse($('inp').value);
+  if(!add.length){toast('링크(https://…)를 찾지 못했어요');return}
+  const have=new Set(st.items.map(i=>i.url));const fresh=add.filter(a=>!have.has(a.url)&&(have.add(a.url),true));
+  snap();st.items.push(...fresh);$('inp').value='';render();
+  toast(fresh.length<add.length?`${fresh.length}개 담음 · 중복 ${add.length-fresh.length}개 제외`:`${fresh.length}개 담았어요`,true);
+};
+$('paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('inp').value+=($('inp').value?'\n':'')+t;$('inp').focus()}catch(e){$('inp').focus();toast('입력칸을 길게 눌러 붙여넣어 주세요')}};
+$('list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('li').dataset.id,i=st.items.findIndex(x=>x.id===id),it=st.items[i];if(!it)return;
+  const a=b.dataset.a;
+  if(a==='ck'){it.done=!it.done}
+  else if(a==='up'&&i>0){[st.items[i-1],st.items[i]]=[st.items[i],st.items[i-1]]}
+  else if(a==='ed'){editing=editing===id?null:id}
+  else if(a==='rm'){snap();st.items.splice(i,1);toast('삭제했어요',true)}
+  else if(a==='ok'){
+    const li=b.closest('li');const v=f=>li.querySelector(`[data-f=${f}]`).value.trim();
+    it.title=v('title');it.memo=v('memo');it.qty=Math.max(1,parseInt(v('qty'))||1);
+    if(/^https?:\/\//.test(v('url')))it.url=v('url');editing=null;
+  }
+  render();
+};
+$('name').oninput=e=>{st.name=e.target.value||'쇼핑 목록';$('out').value=buildText();save()};
+$('clr').onclick=()=>{snap();st.items=[];render();toast('모두 지웠어요',true)};
+$('undo').onclick=()=>{if(undoSnap){st=JSON.parse(undoSnap);undoSnap=null;render();$('toast').classList.remove('on')}};
+$('onlyTodo').onchange=render;
+$('copyAll').onclick=()=>copy($('out').value,'링크 전체를 복사했어요. 대화창에 붙여넣으세요');
+$('copyLink').onclick=()=>copy(`🛒 ${st.name} — 목록 보기\n${shareURL()}`,'목록 열기 링크를 복사했어요');
+if(navigator.share){$('shareBtn').hidden=false;$('shareBtn').onclick=async()=>{try{await navigator.share({title:st.name,text:$('out').value})}catch(e){if(e.name!=='AbortError')copy($('out').value,'공유가 막혀 있어 복사했어요')}}}
+load();render();readHash();
+}
+</script>
+</body>
+</html>
